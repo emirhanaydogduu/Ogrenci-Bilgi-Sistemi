@@ -1,20 +1,29 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // --- GLOBAL TEMA YÖNETİCİSİ ---
-final ValueNotifier<ThemeMode> temaNotifier = ValueNotifier(ThemeMode.dark);
+final ValueNotifier<ThemeMode> temaYoneticisi = ValueNotifier(ThemeMode.dark);
 
-void main() {
-  runApp(const ObsApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => ObsSaglayici())],
+      child: const ObsUygulamasi(),
+    ),
+  );
 }
 
-class ObsApp extends StatelessWidget {
-  const ObsApp({super.key});
+class ObsUygulamasi extends StatelessWidget {
+  const ObsUygulamasi({super.key});
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
-      valueListenable: temaNotifier,
+      valueListenable: temaYoneticisi,
       builder: (context, mevcutMod, child) {
         return MaterialApp(
           title: 'Kampüs OBS',
@@ -40,203 +49,44 @@ class ObsApp extends StatelessWidget {
               secondary: Color(0xFF4ADE80),
             ),
           ),
-          home: const LoginScreen(),
+          home: const AcilisEkrani(),
         );
       },
     );
   }
 }
 
-// --- 1. GİRİŞ EKRANI ---
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+// ============================================================================
+// 1. JSON MODELLERİ (VERİ TABANI MİMARİSİ)
+// ============================================================================
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _noController = TextEditingController(text: "20231024050");
-  final _sifreController = TextEditingController(text: "123456");
-  bool _sifreGizli = true;
-  String _hataMesaji = "";
-
-  void _girisYap() {
-    if (_formKey.currentState!.validate()) {
-      if (_noController.text == "20231024050" &&
-          _sifreController.text == "123456") {
-        setState(() => _hataMesaji = "");
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => AnaAnahtarEkran(
-              ogrenciNo: _noController.text,
-              ogrenciAd: "Ahmet Yılmaz",
-            ),
-          ),
-        );
-      } else {
-        setState(() => _hataMesaji = "Hatalı öğrenci numarası veya şifre!");
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.school,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  "KAMPÜS OBS",
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Öğrenci Bilgi Sistemi",
-                  style: TextStyle(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                if (_hataMesaji.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.redAccent),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Colors.redAccent,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _hataMesaji,
-                            style: const TextStyle(color: Colors.redAccent),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                TextFormField(
-                  controller: _noController,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: "Öğrenci Numarası",
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                  ),
-                  validator: (val) =>
-                      val == null || val.isEmpty ? "Numaranızı girin" : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _sifreController,
-                  obscureText: _sifreGizli,
-                  decoration: InputDecoration(
-                    labelText: "Şifre",
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _sifreGizli ? Icons.visibility_off : Icons.visibility,
-                      ),
-                      onPressed: () =>
-                          setState(() => _sifreGizli = !_sifreGizli),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                  ),
-                  validator: (val) =>
-                      val == null || val.isEmpty ? "Şifrenizi girin" : null,
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _girisYap,
-                    child: const Text(
-                      "GİRİŞ YAP",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// --- VERİ MODELLERİ (MERKEZİ YAPI) ---
-class Course {
-  String code;
-  String name;
-  int credit;
+class Ders {
+  String kod;
+  String ad;
+  int kredi;
   double vize;
   double finalNotu;
   String? harfKesen;
-  Course({
-    required this.code,
-    required this.name,
-    required this.credit,
+  Ders({
+    required this.kod,
+    required this.ad,
+    required this.kredi,
     required this.vize,
     required this.finalNotu,
     this.harfKesen,
   });
+
+  factory Ders.fromJson(Map<String, dynamic> json) {
+    return Ders(
+      kod: json['kod'],
+      ad: json['ad'],
+      kredi: json['kredi'],
+      vize: (json['vize'] as num).toDouble(),
+      finalNotu: (json['finalNotu'] as num).toDouble(),
+      harfKesen: json['harfKesen'],
+    );
+  }
+
   double get ortalama => (vize * 0.4) + (finalNotu * 0.6);
   String get harfNotu {
     if (harfKesen != null) return harfKesen!;
@@ -279,606 +129,864 @@ class Course {
   bool get gectiMi => harfNotu != 'FF' && harfNotu != 'FD' && harfNotu != '-';
 }
 
-class Semester {
-  String name;
-  bool isActive;
-  List<Course> courses;
-  Semester({required this.name, required this.isActive, required this.courses});
+class Donem {
+  String ad;
+  bool aktifMi;
+  List<Ders> dersler;
+  Donem({required this.ad, required this.aktifMi, required this.dersler});
+
+  factory Donem.fromJson(Map<String, dynamic> json) {
+    var dersListesi = json['dersler'] as List;
+    return Donem(
+      ad: json['ad'],
+      aktifMi: json['aktifMi'],
+      dersler: dersListesi.map((i) => Ders.fromJson(i)).toList(),
+    );
+  }
+
   double get donemOrtalamasi {
-    if (courses.isEmpty) return 0.0;
+    if (dersler.isEmpty) return 0.0;
     double toplamPuan = 0;
     int toplamKredi = 0;
-    for (var ders in courses) {
+    for (var ders in dersler) {
       if (ders.harfNotu != '-') {
-        toplamPuan += ders.katsayi * ders.credit;
-        toplamKredi += ders.credit;
+        toplamPuan += ders.katsayi * ders.kredi;
+        toplamKredi += ders.kredi;
       }
     }
     return toplamKredi == 0 ? 0.0 : toplamPuan / toplamKredi;
   }
 }
 
-class Exam {
-  String courseName;
-  String type;
-  DateTime date;
-  String classroom;
-  Exam({
-    required this.courseName,
-    required this.type,
-    required this.date,
-    required this.classroom,
-  });
-}
-
-class Announcement {
+class Duyuru {
   String id;
-  String title;
-  String sender;
-  String date;
-  String content;
-  bool isRead;
-  Announcement({
+  String baslik;
+  String gonderen;
+  String tarih;
+  String icerik;
+  bool okunduMu;
+  Duyuru({
     required this.id,
-    required this.title,
-    required this.sender,
-    required this.date,
-    required this.content,
-    this.isRead = false,
+    required this.baslik,
+    required this.gonderen,
+    required this.tarih,
+    required this.icerik,
+    this.okunduMu = false,
   });
 }
 
-class SelectableCourse {
-  String code;
-  String name;
+class SecilebilirDers {
+  String kod;
+  String ad;
   int akts;
-  bool isCompulsory;
-  String instructor;
-  bool isSelected;
-  SelectableCourse({
-    required this.code,
-    required this.name,
+  bool zorunluMu;
+  String ogretimElemani;
+  bool secildiMi;
+  SecilebilirDers({
+    required this.kod,
+    required this.ad,
     required this.akts,
-    required this.isCompulsory,
-    required this.instructor,
-    this.isSelected = false,
+    required this.zorunluMu,
+    required this.ogretimElemani,
+    this.secildiMi = false,
   });
 }
 
-// --- 2. SOL MENÜ VE SAYFA YÖNETİCİSİ (ANA ŞASİ) ---
-class AnaAnahtarEkran extends StatefulWidget {
-  final String ogrenciNo;
-  final String ogrenciAd;
-  const AnaAnahtarEkran({
-    super.key,
-    required this.ogrenciNo,
-    required this.ogrenciAd,
+// YENİ EKLENEN MODEL: ANKET
+class Anket {
+  String id;
+  String dersKodu;
+  String dersAdi;
+  String hocaAdi;
+  bool tamamlandiMi;
+  Anket({
+    required this.id,
+    required this.dersKodu,
+    required this.dersAdi,
+    required this.hocaAdi,
+    required this.tamamlandiMi,
   });
-
-  @override
-  State<AnaAnahtarEkran> createState() => _AnaAnahtarEkranState();
 }
 
-class _AnaAnahtarEkranState extends State<AnaAnahtarEkran> {
-  int _secilenSayfa = 0;
+// ============================================================================
+// 2. PROVIDER (STATE MANAGEMENT & API SİMÜLASYONU)
+// ============================================================================
 
-  // MERKEZİ VERİ TABANI SİMÜLASYONU
-  final List<Semester> _tumDonemler = [
-    Semester(
-      name: "1. Yarıyıl (Güz)",
-      isActive: false,
-      courses: [
-        Course(
-          code: "CENG101",
-          name: "Programlama Temelleri",
-          credit: 4,
-          vize: 80,
-          finalNotu: 90,
-          harfKesen: "BA",
-        ),
-        Course(
-          code: "MATH101",
-          name: "Matematik I",
-          credit: 4,
-          vize: 70,
-          finalNotu: 80,
-          harfKesen: "BB",
-        ),
-        Course(
-          code: "PHYS101",
-          name: "Fizik I",
-          credit: 3,
-          vize: 60,
-          finalNotu: 65,
-          harfKesen: "CB",
-        ),
-      ],
-    ),
-    Semester(
-      name: "2. Yarıyıl (Bahar)",
-      isActive: false,
-      courses: [
-        Course(
-          code: "CENG102",
-          name: "Nesne Yönelimli Programlama",
-          credit: 4,
-          vize: 85,
-          finalNotu: 90,
-          harfKesen: "AA",
-        ),
-        Course(
-          code: "MATH102",
-          name: "Matematik II",
-          credit: 4,
-          vize: 30,
-          finalNotu: 40,
-          harfKesen: "FF",
-        ),
-        Course(
-          code: "MATH104",
-          name: "Lineer Cebir",
-          credit: 3,
-          vize: 75,
-          finalNotu: 80,
-          harfKesen: "BB",
-        ),
-      ],
-    ),
-    Semester(
-      name: "3. Yarıyıl (Güz)",
-      isActive: false,
-      courses: [
-        Course(
-          code: "CENG201",
-          name: "Veri Yapıları",
-          credit: 4,
-          vize: 90,
-          finalNotu: 95,
-          harfKesen: "AA",
-        ),
-        Course(
-          code: "CENG203",
-          name: "Lojik Devreler",
-          credit: 3,
-          vize: 70,
-          finalNotu: 80,
-          harfKesen: "BB",
-        ),
-      ],
-    ),
-    Semester(
-      name: "4. Yarıyıl (Bahar)",
-      isActive: true,
-      courses: [
-        Course(
-          code: "CENG202",
-          name: "Mobil Programlama",
-          credit: 4,
-          vize: 85,
-          finalNotu: 90,
-        ),
-        Course(
-          code: "CENG204",
-          name: "Veritabanı Yönetimi",
-          credit: 4,
-          vize: 65,
-          finalNotu: 75,
-        ),
-        Course(
-          code: "MATH202",
-          name: "Ayrık Matematik",
-          credit: 3,
-          vize: 45,
-          finalNotu: 50,
-        ),
-        Course(
-          code: "MATH102",
-          name: "Matematik II (Alttan)",
-          credit: 4,
-          vize: 70,
-          finalNotu: 0,
-        ),
-      ],
-    ),
-  ];
+class ObsSaglayici extends ChangeNotifier {
+  bool yukleniyorMu = false;
+  String ogrenciAd = "";
+  String ogrenciNo = "";
+  List<Donem> tumDonemler = [];
 
-  final List<Announcement> _duyurular = [
-    Announcement(
+  List<Duyuru> duyurular = [
+    Duyuru(
       id: "1",
-      title: "Bahar Dönemi Finalleri",
-      sender: "Öğrenci İşleri",
-      date: "16 May",
-      content: "4. Yarıyıl finalleri haftaya başlıyor.",
-      isRead: false,
+      baslik: "Bahar Dönemi Finalleri",
+      gonderen: "Öğrenci İşleri",
+      tarih: "16 May",
+      icerik: "4. Yarıyıl finalleri haftaya başlıyor.",
+      okunduMu: false,
     ),
-    Announcement(
+    Duyuru(
       id: "2",
-      title: "Derslik Değişikliği",
-      sender: "Dr. A. Veli",
-      date: "15 May",
-      content: "Mobil Programlama dersi Lab-1'de yapılacaktır.",
-      isRead: false,
+      baslik: "Derslik Değişikliği",
+      gonderen: "Dr. A. Veli",
+      tarih: "15 May",
+      icerik: "Mobil Programlama dersi Lab-1'de yapılacaktır.",
+      okunduMu: false,
     ),
   ];
 
-  void _cikisYap() => Navigator.pushReplacement(
-    context,
-    MaterialPageRoute(builder: (context) => const LoginScreen()),
-  );
+  // YENİ EKLENEN VERİ: Anket Listesi
+  List<Anket> anketler = [
+    Anket(
+      id: "101",
+      dersKodu: "CENG202",
+      dersAdi: "Mobil Programlama",
+      hocaAdi: "Dr. A. Veli",
+      tamamlandiMi: false,
+    ),
+    Anket(
+      id: "102",
+      dersKodu: "CENG204",
+      dersAdi: "Veritabanı Yönetimi",
+      hocaAdi: "Prof. M. Demir",
+      tamamlandiMi: false,
+    ),
+    Anket(
+      id: "103",
+      dersKodu: "MATH202",
+      dersAdi: "Ayrık Matematik",
+      hocaAdi: "Doç. Dr. A. Yılmaz",
+      tamamlandiMi: true,
+    ),
+  ];
+
+  Future<void> apiVerileriniCek() async {
+    yukleniyorMu = true;
+    notifyListeners();
+    await Future.delayed(const Duration(seconds: 1)); // API Gecikmesi
+    const String sunucuYaniti = '''
+    {
+      "ogrenci": { "ad": "Ahmet Yılmaz", "no": "20231024050" },
+      "donemler": [
+        { "ad": "1. Yarıyıl (Güz)", "aktifMi": false, "dersler": [ {"kod": "CENG101", "ad": "Programlama Temelleri", "kredi": 4, "vize": 80, "finalNotu": 90, "harfKesen": "BA"}, {"kod": "MATH101", "ad": "Matematik I", "kredi": 4, "vize": 70, "finalNotu": 80, "harfKesen": "BB"}, {"kod": "PHYS101", "ad": "Fizik I", "kredi": 3, "vize": 60, "finalNotu": 65, "harfKesen": "CB"} ] },
+        { "ad": "2. Yarıyıl (Bahar)", "aktifMi": false, "dersler": [ {"kod": "CENG102", "ad": "Nesne Yönelimli Programlama", "kredi": 4, "vize": 85, "finalNotu": 90, "harfKesen": "AA"}, {"kod": "MATH102", "ad": "Matematik II", "kredi": 4, "vize": 30, "finalNotu": 40, "harfKesen": "FF"}, {"kod": "MATH104", "ad": "Lineer Cebir", "kredi": 3, "vize": 75, "finalNotu": 80, "harfKesen": "BB"} ] },
+        { "ad": "3. Yarıyıl (Güz)", "aktifMi": false, "dersler": [ {"kod": "CENG201", "ad": "Veri Yapıları", "kredi": 4, "vize": 90, "finalNotu": 95, "harfKesen": "AA"}, {"kod": "CENG203", "ad": "Lojik Devreler", "kredi": 3, "vize": 70, "finalNotu": 80, "harfKesen": "BB"} ] },
+        { "ad": "4. Yarıyıl (Bahar)", "aktifMi": true, "dersler": [ {"kod": "CENG202", "ad": "Mobil Programlama", "kredi": 4, "vize": 85, "finalNotu": 90, "harfKesen": null}, {"kod": "CENG204", "ad": "Veritabanı Yönetimi", "kredi": 4, "vize": 65, "finalNotu": 75, "harfKesen": null}, {"kod": "MATH202", "ad": "Ayrık Matematik", "kredi": 3, "vize": 45, "finalNotu": 50, "harfKesen": null}, {"kod": "MATH102", "ad": "Matematik II (Alttan)", "kredi": 4, "vize": 70, "finalNotu": 0, "harfKesen": null} ] }
+      ]
+    }
+    ''';
+    final veri = json.decode(sunucuYaniti);
+    ogrenciAd = veri['ogrenci']['ad'];
+    ogrenciNo = veri['ogrenci']['no'];
+    tumDonemler = (veri['donemler'] as List)
+        .map((d) => Donem.fromJson(d))
+        .toList();
+    yukleniyorMu = false;
+    notifyListeners();
+  }
+
+  void duyuruOkunduIsaretle() {
+    notifyListeners();
+  }
+
+  // YENİ EKLENEN METOT: Anket Tamamlama
+  void anketTamamla(String anketId) {
+    final indeks = anketler.indexWhere((a) => a.id == anketId);
+    if (indeks != -1) {
+      anketler[indeks].tamamlandiMi = true;
+      notifyListeners(); // Ekranı güncelle
+    }
+  }
+}
+
+// ============================================================================
+// 3. AÇILIŞ EKRANI (OTURUM KONTROLÜ)
+// ============================================================================
+
+class AcilisEkrani extends StatefulWidget {
+  const AcilisEkrani({super.key});
+  @override
+  State<AcilisEkrani> createState() => _AcilisEkraniDurumu();
+}
+
+class _AcilisEkraniDurumu extends State<AcilisEkrani> {
+  @override
+  void initState() {
+    super.initState();
+    _oturumKontroluYap();
+  }
+
+  Future<void> _oturumKontroluYap() async {
+    final prefs = await SharedPreferences.getInstance();
+    final bool girisYapildiMi = prefs.getBool('oturumAcik') ?? false;
+    await Future.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
+    if (girisYapildiMi) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AnaEkran()),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const GirisEkrani()),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    int okunmamisSayisi = _duyurular.where((d) => !d.isRead).length;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final List<Widget> sayfalar = [
-      OzlukBilgileriSayfasi(
-        ogrenciAd: widget.ogrenciAd,
-        ogrenciNo: widget.ogrenciNo,
-      ), // 0
-      const DanismanBilgileriSayfasi(), // 1
-      const DersSecimiSayfasi(), // 2
-      NotBilgisiSayfasi(
-        tumDonemler: _tumDonemler,
-        ogrenciAd: widget.ogrenciAd,
-        ogrenciNo: widget.ogrenciNo,
-      ), // 3
-      TranskriptSayfasi(tumDonemler: _tumDonemler), // 4
-      TranskriptSenaryosuSayfasi(
-        aktifDonem: _tumDonemler.lastWhere((d) => d.isActive),
-      ), // 5
-      MufredatDurumSayfasi(tumDonemler: _tumDonemler), // 6
-      const DevamsizlikSayfasi(), // 7
-      const MezuniyetIlerlemeSayfasi(), // 8
-      const DersProgramiSayfasi(), // 9
-      const SinavTakvimiSayfasi(), // 10
-      const AkademikTakvimSayfasi(), // 11
-      const StajIslemleriSayfasi(), // 12
-      const HarcBilgileriSayfasi(), // 13
-      const BelgeTalebiSayfasi(), // 14
-      KampusKartSayfasi(
-        ogrenciAd: widget.ogrenciAd,
-        ogrenciNo: widget.ogrenciNo,
-      ), // 15
-      DuyurularSayfasi(
-        duyurular: _duyurular,
-        onUpdate: () => setState(() {}),
-      ), // 16
-    ];
-
-    final List<String> sayfaBasliklari = [
-      "Özlük Bilgileri",
-      "Danışman Bilgileri",
-      "Ders Kayıt",
-      "Not Listesi",
-      "Transkript",
-      "Transkript Senaryosu",
-      "Müfredat Durumu",
-      "Devamsızlık Durumu",
-      "Mezuniyet İlerleme",
-      "Ders Programı",
-      "Sınav Takvimi",
-      "Akademik Takvim",
-      "Staj İşlemleri & Başvuru",
-      "Harç Bilgileri",
-      "Diğer Belgeler",
-      "Kampüs Kart",
-      "Genel Duyurular",
-    ];
-
-    bool isGenelExpanded = [9, 10, 11, 12, 15, 16].contains(_secilenSayfa);
-    bool isDersExpanded = [2, 3, 4, 5, 6, 7, 8].contains(_secilenSayfa);
-    bool isFinansExpanded = [13, 14].contains(_secilenSayfa);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            sayfaBasliklari[_secilenSayfa],
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-        ),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        foregroundColor: isDark ? Colors.white : Colors.black87,
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(
-              isDark ? Icons.light_mode : Icons.dark_mode,
-              color: isDark ? Colors.amberAccent : const Color(0xFF0284C7),
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.school, size: 80, color: Color(0xFF38BDF8)),
+            SizedBox(height: 20),
+            CircularProgressIndicator(),
+            SizedBox(height: 20),
+            Text(
+              "Sistem Başlatılıyor...",
+              style: TextStyle(color: Colors.grey),
             ),
-            onPressed: () {
-              temaNotifier.value = isDark ? ThemeMode.light : ThemeMode.dark;
-            },
-          ),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              IconButton(
-                icon: Icon(
-                  Icons.notifications_outlined,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                onPressed: () => setState(() => _secilenSayfa = 16),
-              ),
-              if (okunmamisSayisi > 0)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Colors.redAccent,
-                      shape: BoxShape.circle,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// 4. GİRİŞ EKRANI
+// ============================================================================
+
+class GirisEkrani extends StatefulWidget {
+  const GirisEkrani({super.key});
+  @override
+  State<GirisEkrani> createState() => _GirisEkraniDurumu();
+}
+
+class _GirisEkraniDurumu extends State<GirisEkrani> {
+  final _formAnahtari = GlobalKey<FormState>();
+  final _numaraKontrolcusu = TextEditingController(text: "20231024050");
+  final _sifreKontrolcusu = TextEditingController(text: "123456");
+  bool _sifreGizliMi = true;
+  String _hataMesaji = "";
+
+  Future<void> _girisYap() async {
+    if (_formAnahtari.currentState!.validate()) {
+      if (_numaraKontrolcusu.text == "20231024050" &&
+          _sifreKontrolcusu.text == "123456") {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool('oturumAcik', true);
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const AnaEkran()),
+        );
+      } else {
+        setState(() => _hataMesaji = "Hatalı öğrenci numarası veya şifre!");
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formAnahtari,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).cardColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary,
+                      width: 2,
                     ),
-                    child: Text(
-                      "$okunmamisSayisi",
-                      style: const TextStyle(
+                  ),
+                  child: Icon(
+                    Icons.school,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  "KAMPÜS OBS",
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Öğrenci Bilgi Sistemi",
+                  style: TextStyle(
+                    color: karanlikModMu ? Colors.grey[400] : Colors.grey[600],
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 32),
+                if (_hataMesaji.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.redAccent),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          color: Colors.redAccent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _hataMesaji,
+                            style: const TextStyle(color: Colors.redAccent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                TextFormField(
+                  controller: _numaraKontrolcusu,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: "Öğrenci Numarası",
+                    prefixIcon: const Icon(Icons.person_outline),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
+                  ),
+                  validator: (deger) => deger == null || deger.isEmpty
+                      ? "Numaranızı girin"
+                      : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _sifreKontrolcusu,
+                  obscureText: _sifreGizliMi,
+                  decoration: InputDecoration(
+                    labelText: "Şifre",
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _sifreGizliMi ? Icons.visibility_off : Icons.visibility,
+                      ),
+                      onPressed: () =>
+                          setState(() => _sifreGizliMi = !_sifreGizliMi),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
+                  ),
+                  validator: (deger) =>
+                      deger == null || deger.isEmpty ? "Şifrenizi girin" : null,
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _girisYap,
+                    child: const Text(
+                      "GİRİŞ YAP",
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-        ],
-      ),
-      drawer: Drawer(
-        backgroundColor: Theme.of(context).cardColor,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            UserAccountsDrawerHeader(
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0F172A)
-                    : const Color(0xFF0284C7),
-              ),
-              accountName: Text(
-                widget.ogrenciAd,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
-              ),
-              accountEmail: Text(
-                "No: ${widget.ogrenciNo}\nBilgisayar Mühendisliği",
-                style: TextStyle(
-                  color: isDark ? const Color(0xFF38BDF8) : Colors.white70,
-                ),
-              ),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: isDark
-                    ? const Color(0xFF38BDF8)
-                    : Colors.white,
-                child: Icon(
-                  Icons.person,
-                  size: 40,
-                  color: isDark
-                      ? const Color(0xFF0F172A)
-                      : const Color(0xFF0284C7),
-                ),
-              ),
-            ),
-
-            _buildDrawerItem(
-              Icons.person_outline,
-              "Özlük Bilgileri",
-              0,
-              isDark,
-              isSubItem: false,
-            ),
-            _buildDrawerItem(
-              Icons.supervised_user_circle_outlined,
-              "Danışman Bilgileri",
-              1,
-              isDark,
-              isSubItem: false,
-            ),
-            const Divider(),
-
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                initiallyExpanded: isDersExpanded,
-                iconColor: Theme.of(context).colorScheme.primary,
-                title: Text(
-                  "Ders ve Dönem İşlemleri",
-                  style: TextStyle(
-                    color: Colors.grey[500],
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                children: [
-                  _buildDrawerItem(
-                    Icons.app_registration,
-                    "Ders Kayıt",
-                    2,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.assessment_outlined,
-                    "Not Listesi",
-                    3,
-                    isDark,
-                  ),
-                  _buildDrawerItem(Icons.timeline, "Transkript", 4, isDark),
-                  _buildDrawerItem(
-                    Icons.science_outlined,
-                    "Transkript Senaryosu",
-                    5,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.schema_outlined,
-                    "Müfredat Durum",
-                    6,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.rule_outlined,
-                    "Devamsızlık Durumu",
-                    7,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.grade_outlined,
-                    "Mezuniyet İlerleme",
-                    8,
-                    isDark,
-                  ),
-                ],
-              ),
-            ),
-
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                initiallyExpanded: isGenelExpanded,
-                iconColor: Theme.of(context).colorScheme.primary,
-                title: Text(
-                  "Genel İşlemler",
-                  style: TextStyle(
-                    color: Colors.grey[500],
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                children: [
-                  _buildDrawerItem(
-                    Icons.calendar_today_outlined,
-                    "Ders Programı",
-                    9,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.timer_outlined,
-                    "Sınav Takvimi",
-                    10,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.date_range,
-                    "Akademik Takvim",
-                    11,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.work_outline,
-                    "Staj İşlemleri",
-                    12,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.credit_card,
-                    "Kampüs Kart",
-                    15,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.campaign_outlined,
-                    "Genel Duyurular",
-                    16,
-                    isDark,
-                    badgeCount: okunmamisSayisi,
-                  ),
-                ],
-              ),
-            ),
-
-            Theme(
-              data: Theme.of(
-                context,
-              ).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                initiallyExpanded: isFinansExpanded,
-                iconColor: Theme.of(context).colorScheme.primary,
-                title: Text(
-                  "Finans ve Belge İşlemleri",
-                  style: TextStyle(
-                    color: Colors.grey[500],
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                children: [
-                  _buildDrawerItem(
-                    Icons.payments_outlined,
-                    "Harç Bilgileri",
-                    13,
-                    isDark,
-                  ),
-                  _buildDrawerItem(
-                    Icons.description_outlined,
-                    "Diğer Belgeler",
-                    14,
-                    isDark,
-                  ),
-                ],
-              ),
-            ),
-
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.redAccent),
-              title: const Text(
-                "Güvenli Çıkış",
-                style: TextStyle(
-                  color: Colors.redAccent,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              onTap: _cikisYap,
-            ),
-            const SizedBox(height: 16),
-          ],
         ),
       ),
-      body: sayfalar[_secilenSayfa],
+    );
+  }
+}
+
+// ============================================================================
+// 5. ANA EKRAN VE AKILLI ÇEKMECE
+// ============================================================================
+
+class AnaEkran extends StatefulWidget {
+  const AnaEkran({super.key});
+  @override
+  State<AnaEkran> createState() => _AnaEkranDurumu();
+}
+
+class _AnaEkranDurumu extends State<AnaEkran> {
+  int _secilenSayfa = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ObsSaglayici>().apiVerileriniCek();
+    });
+  }
+
+  Future<void> _cikisYap() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('oturumAcik');
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const GirisEkrani()),
     );
   }
 
-  Widget _buildDrawerItem(
-    IconData icon,
-    String title,
-    int index,
-    bool isDark, {
-    int badgeCount = 0,
-    bool isSubItem = true,
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ObsSaglayici>(
+      builder: (context, saglayici, child) {
+        if (saglayici.yukleniyorMu || saglayici.tumDonemler.isEmpty) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        int okunmamisBildirimSayisi = saglayici.duyurular
+            .where((d) => !d.okunduMu)
+            .length;
+        final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
+
+        final List<Widget> sayfalar = [
+          OzlukBilgileriSayfasi(
+            ogrenciAd: saglayici.ogrenciAd,
+            ogrenciNo: saglayici.ogrenciNo,
+          ), // 0
+          const DanismanBilgileriSayfasi(), // 1
+          const DersSecimiSayfasi(), // 2
+          NotBilgisiSayfasi(
+            tumDonemler: saglayici.tumDonemler,
+            ogrenciAd: saglayici.ogrenciAd,
+            ogrenciNo: saglayici.ogrenciNo,
+          ), // 3
+          TranskriptSayfasi(tumDonemler: saglayici.tumDonemler), // 4
+          TranskriptSenaryosuSayfasi(
+            aktifDonem: saglayici.tumDonemler.lastWhere((d) => d.aktifMi),
+          ), // 5
+          MufredatDurumSayfasi(tumDonemler: saglayici.tumDonemler), // 6
+          const DevamsizlikSayfasi(), // 7
+          const MezuniyetIlerlemeSayfasi(), // 8
+          const AnketlerSayfasi(), // 9 - YENİ EKLENDİ
+          const DersProgramiSayfasi(), // 10
+          const SinavTakvimiSayfasi(), // 11
+          const AkademikTakvimSayfasi(), // 12
+          const StajIslemleriSayfasi(), // 13
+          const HarcBilgileriSayfasi(), // 14
+          const BelgeTalebiSayfasi(), // 15
+          KampusKartSayfasi(
+            ogrenciAd: saglayici.ogrenciAd,
+            ogrenciNo: saglayici.ogrenciNo,
+          ), // 16
+          DuyurularSayfasi(
+            duyurular: saglayici.duyurular,
+            sayfayiGuncelle: () => saglayici.duyuruOkunduIsaretle(),
+          ), // 17
+        ];
+
+        final List<String> sayfaBasliklari = [
+          "Özlük Bilgileri",
+          "Danışman Bilgileri",
+          "Ders Kayıt",
+          "Not Listesi",
+          "Transkript",
+          "Transkript Senaryosu",
+          "Müfredat Durumu",
+          "Devamsızlık Durumu",
+          "Mezuniyet İlerleme",
+          "Değerlendirme Anketleri",
+          "Ders Programı",
+          "Sınav Takvimi",
+          "Akademik Takvim",
+          "Staj İşlemleri",
+          "Harç Bilgileri",
+          "Diğer Belgeler",
+          "Kampüs Kart",
+          "Genel Duyurular",
+        ];
+
+        bool dersMenusuAcikMi = [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+        ].contains(_secilenSayfa);
+        bool genelMenusuAcikMi = [
+          10,
+          11,
+          12,
+          13,
+          16,
+          17,
+        ].contains(_secilenSayfa);
+        bool finansMenusuAcikMi = [14, 15].contains(_secilenSayfa);
+
+        return Scaffold(
+          appBar: AppBar(
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                sayfaBasliklari[_secilenSayfa],
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            foregroundColor: karanlikModMu ? Colors.white : Colors.black87,
+            elevation: 0,
+            centerTitle: true,
+            actions: [
+              IconButton(
+                icon: Icon(
+                  karanlikModMu ? Icons.light_mode : Icons.dark_mode,
+                  color: karanlikModMu
+                      ? Colors.amberAccent
+                      : const Color(0xFF0284C7),
+                ),
+                onPressed: () {
+                  temaYoneticisi.value = karanlikModMu
+                      ? ThemeMode.light
+                      : ThemeMode.dark;
+                },
+              ),
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      Icons.notifications_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    onPressed: () => setState(() => _secilenSayfa = 17),
+                  ),
+                  if (okunmamisBildirimSayisi > 0)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.redAccent,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          "$okunmamisBildirimSayisi",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          drawer: Drawer(
+            backgroundColor: Theme.of(context).cardColor,
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                UserAccountsDrawerHeader(
+                  decoration: BoxDecoration(
+                    color: karanlikModMu
+                        ? const Color(0xFF0F172A)
+                        : const Color(0xFF0284C7),
+                  ),
+                  accountName: Text(
+                    saglayici.ogrenciAd,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: Colors.white,
+                    ),
+                  ),
+                  accountEmail: Text(
+                    "No: ${saglayici.ogrenciNo}\nBilgisayar Mühendisliği",
+                    style: TextStyle(
+                      color: karanlikModMu
+                          ? const Color(0xFF38BDF8)
+                          : Colors.white70,
+                    ),
+                  ),
+                  currentAccountPicture: CircleAvatar(
+                    backgroundColor: karanlikModMu
+                        ? const Color(0xFF38BDF8)
+                        : Colors.white,
+                    child: Icon(
+                      Icons.person,
+                      size: 40,
+                      color: karanlikModMu
+                          ? const Color(0xFF0F172A)
+                          : const Color(0xFF0284C7),
+                    ),
+                  ),
+                ),
+
+                _cekmecedenElemanOlustur(
+                  Icons.person_outline,
+                  "Özlük Bilgileri",
+                  0,
+                  karanlikModMu,
+                  altOgeMi: false,
+                ),
+                _cekmecedenElemanOlustur(
+                  Icons.supervised_user_circle_outlined,
+                  "Danışman Bilgileri",
+                  1,
+                  karanlikModMu,
+                  altOgeMi: false,
+                ),
+                const Divider(),
+
+                Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: dersMenusuAcikMi,
+                    iconColor: Theme.of(context).colorScheme.primary,
+                    title: Text(
+                      "Ders ve Dönem İşlemleri",
+                      style: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      _cekmecedenElemanOlustur(
+                        Icons.app_registration,
+                        "Ders Kayıt",
+                        2,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.assessment_outlined,
+                        "Not Listesi",
+                        3,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.timeline,
+                        "Transkript",
+                        4,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.science_outlined,
+                        "Transkript Senaryosu",
+                        5,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.schema_outlined,
+                        "Müfredat Durum",
+                        6,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.rule_outlined,
+                        "Devamsızlık Durumu",
+                        7,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.grade_outlined,
+                        "Mezuniyet İlerleme",
+                        8,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.how_to_vote_outlined,
+                        "Anketler",
+                        9,
+                        karanlikModMu,
+                      ), // YENİ EKLENDİ
+                    ],
+                  ),
+                ),
+
+                Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: genelMenusuAcikMi,
+                    iconColor: Theme.of(context).colorScheme.primary,
+                    title: Text(
+                      "Genel İşlemler",
+                      style: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      _cekmecedenElemanOlustur(
+                        Icons.calendar_today_outlined,
+                        "Ders Programı",
+                        10,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.timer_outlined,
+                        "Sınav Takvimi",
+                        11,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.date_range,
+                        "Akademik Takvim",
+                        12,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.work_outline,
+                        "Staj İşlemleri",
+                        13,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.credit_card,
+                        "Kampüs Kart",
+                        16,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.campaign_outlined,
+                        "Genel Duyurular",
+                        17,
+                        karanlikModMu,
+                        rozetSayisi: okunmamisBildirimSayisi,
+                      ),
+                    ],
+                  ),
+                ),
+
+                Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded: finansMenusuAcikMi,
+                    iconColor: Theme.of(context).colorScheme.primary,
+                    title: Text(
+                      "Finans ve Belge İşlemleri",
+                      style: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    children: [
+                      _cekmecedenElemanOlustur(
+                        Icons.payments_outlined,
+                        "Harç Bilgileri",
+                        14,
+                        karanlikModMu,
+                      ),
+                      _cekmecedenElemanOlustur(
+                        Icons.description_outlined,
+                        "Diğer Belgeler",
+                        15,
+                        karanlikModMu,
+                      ),
+                    ],
+                  ),
+                ),
+
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.redAccent),
+                  title: const Text(
+                    "Güvenli Çıkış",
+                    style: TextStyle(
+                      color: Colors.redAccent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onTap: _cikisYap,
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+          body: sayfalar[_secilenSayfa],
+        );
+      },
+    );
+  }
+
+  Widget _cekmecedenElemanOlustur(
+    IconData ikon,
+    String baslik,
+    int indeks,
+    bool karanlikModMu, {
+    int rozetSayisi = 0,
+    bool altOgeMi = true,
   }) {
-    bool isSelected = _secilenSayfa == index;
+    bool secildiMi = _secilenSayfa == indeks;
     return ListTile(
       contentPadding: EdgeInsets.only(
-        left: isSubItem ? 32.0 : 16.0,
+        left: altOgeMi ? 32.0 : 16.0,
         right: 16.0,
       ),
       leading: Icon(
-        icon,
-        color: isSelected
+        ikon,
+        color: secildiMi
             ? Theme.of(context).colorScheme.primary
-            : (isDark ? Colors.grey[400] : Colors.grey[700]),
+            : (karanlikModMu ? Colors.grey[400] : Colors.grey[700]),
       ),
       title: Text(
-        title,
+        baslik,
         style: TextStyle(
-          color: isSelected
+          color: secildiMi
               ? Theme.of(context).colorScheme.primary
-              : (isDark ? Colors.grey[300] : Colors.grey[800]),
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              : (karanlikModMu ? Colors.grey[300] : Colors.grey[800]),
+          fontWeight: secildiMi ? FontWeight.bold : FontWeight.normal,
           fontSize: 14,
         ),
       ),
-      trailing: badgeCount > 0
+      trailing: rozetSayisi > 0
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
@@ -886,7 +994,7 @@ class _AnaAnahtarEkranState extends State<AnaAnahtarEkran> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                "$badgeCount Yeni",
+                "$rozetSayisi Yeni",
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
@@ -895,17 +1003,19 @@ class _AnaAnahtarEkranState extends State<AnaAnahtarEkran> {
               ),
             )
           : null,
-      selected: isSelected,
+      selected: secildiMi,
       selectedTileColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
       onTap: () {
-        setState(() => _secilenSayfa = index);
+        setState(() => _secilenSayfa = indeks);
         Navigator.pop(context);
       },
     );
   }
 }
 
-// --- EKRAN WIDGETLARI ---
+// ============================================================================
+// 7. EKRAN WIDGETLARI (BÜTÜN ÖZELLİKLER DAHİL)
+// ============================================================================
 
 // 0. ÖZLÜK BİLGİLERİ
 class OzlukBilgileriSayfasi extends StatelessWidget {
@@ -943,25 +1053,25 @@ class OzlukBilgileriSayfasi extends StatelessWidget {
             style: const TextStyle(fontSize: 16, color: Colors.grey),
           ),
           const SizedBox(height: 24),
-          _buildInfoCard(context, "Akademik Bilgiler", [
-            _buildInfoRow("Fakülte", "Mühendislik Fakültesi"),
-            _buildInfoRow("Bölüm", "Bilgisayar Mühendisliği"),
-            _buildInfoRow("Sınıf", "2. Sınıf"),
+          _bilgiKartiOlustur(context, "Akademik Bilgiler", [
+            _bilgiSatiriOlustur("Fakülte", "Mühendislik Fakültesi"),
+            _bilgiSatiriOlustur("Bölüm", "Bilgisayar Mühendisliği"),
+            _bilgiSatiriOlustur("Sınıf", "2. Sınıf"),
           ]),
           const SizedBox(height: 16),
-          _buildInfoCard(context, "İletişim Bilgileri", [
-            _buildInfoRow("E-Posta", "$ogrenciNo@kampus.edu.tr"),
-            _buildInfoRow("Telefon", "+90 555 123 4567"),
+          _bilgiKartiOlustur(context, "İletişim Bilgileri", [
+            _bilgiSatiriOlustur("E-Posta", "$ogrenciNo@kampus.edu.tr"),
+            _bilgiSatiriOlustur("Telefon", "+90 555 123 4567"),
           ]),
         ],
       ),
     );
   }
 
-  Widget _buildInfoCard(
+  Widget _bilgiKartiOlustur(
     BuildContext context,
-    String title,
-    List<Widget> children,
+    String baslik,
+    List<Widget> elemanlar,
   ) {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -971,7 +1081,7 @@ class OzlukBilgileriSayfasi extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              title,
+              baslik,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.primary,
                 fontSize: 18,
@@ -979,14 +1089,14 @@ class OzlukBilgileriSayfasi extends StatelessWidget {
               ),
             ),
             const Divider(),
-            ...children,
+            ...elemanlar,
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoRow(String label, String value) {
+  Widget _bilgiSatiriOlustur(String etiket, String deger) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(
@@ -995,13 +1105,13 @@ class OzlukBilgileriSayfasi extends StatelessWidget {
           SizedBox(
             width: 100,
             child: Text(
-              label,
+              etiket,
               style: const TextStyle(color: Colors.grey, fontSize: 14),
             ),
           ),
           Expanded(
             child: Text(
-              value,
+              deger,
               style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
             ),
           ),
@@ -1086,76 +1196,76 @@ class DanismanBilgileriSayfasi extends StatelessWidget {
   }
 }
 
-// 2. DERS SEÇİMİ (KAYIT) - 5. DÖNEM
+// 2. DERS SEÇİMİ (KAYIT)
 class DersSecimiSayfasi extends StatefulWidget {
   const DersSecimiSayfasi({super.key});
   @override
-  State<DersSecimiSayfasi> createState() => _DersSecimiSayfasiState();
+  State<DersSecimiSayfasi> createState() => _DersSecimiSayfasiDurumu();
 }
 
-class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
-  final int maxAkts = 30;
-  bool isSubmitted = false;
-  String advisorStatus = "Seçim Bekleniyor";
-  final List<SelectableCourse> acilanDersler = [
-    SelectableCourse(
-      code: "CENG301",
-      name: "İşletim Sistemleri",
+class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
+  final int maksimumAkts = 30;
+  bool onayaGonderildiMi = false;
+  String danismanDurumu = "Seçim Bekleniyor";
+  final List<SecilebilirDers> acilanDersler = [
+    SecilebilirDers(
+      kod: "CENG301",
+      ad: "İşletim Sistemleri",
       akts: 6,
-      isCompulsory: true,
-      instructor: "Dr. C. Özkan",
-      isSelected: true,
+      zorunluMu: true,
+      ogretimElemani: "Dr. C. Özkan",
+      secildiMi: true,
     ),
-    SelectableCourse(
-      code: "CENG303",
-      name: "Mikroişlemciler",
+    SecilebilirDers(
+      kod: "CENG303",
+      ad: "Mikroişlemciler",
       akts: 6,
-      isCompulsory: true,
-      instructor: "Prof. M. Demir",
-      isSelected: true,
+      zorunluMu: true,
+      ogretimElemani: "Prof. M. Demir",
+      secildiMi: true,
     ),
-    SelectableCourse(
-      code: "CENG305",
-      name: "Yazılım Mühendisliği",
+    SecilebilirDers(
+      kod: "CENG305",
+      ad: "Yazılım Mühendisliği",
       akts: 5,
-      isCompulsory: true,
-      instructor: "Doç. Dr. A. Yılmaz",
-      isSelected: true,
+      zorunluMu: true,
+      ogretimElemani: "Doç. Dr. A. Yılmaz",
+      secildiMi: true,
     ),
-    SelectableCourse(
-      code: "ELEC301",
-      name: "Yapay Zekaya Giriş (Seç)",
+    SecilebilirDers(
+      kod: "ELEC301",
+      ad: "Yapay Zekaya Giriş (Seç)",
       akts: 5,
-      isCompulsory: false,
-      instructor: "Prof. E. Kaya",
-      isSelected: false,
+      zorunluMu: false,
+      ogretimElemani: "Prof. E. Kaya",
+      secildiMi: false,
     ),
-    SelectableCourse(
-      code: "ELEC303",
-      name: "Siber Güvenlik (Seç)",
+    SecilebilirDers(
+      kod: "ELEC303",
+      ad: "Siber Güvenlik (Seç)",
       akts: 5,
-      isCompulsory: false,
-      instructor: "Dr. B. Şahin",
-      isSelected: false,
+      zorunluMu: false,
+      ogretimElemani: "Dr. B. Şahin",
+      secildiMi: false,
     ),
   ];
   int get secilenAkts => acilanDersler
-      .where((c) => c.isSelected)
-      .fold(0, (sum, c) => sum + c.akts);
+      .where((c) => c.secildiMi)
+      .fold(0, (toplam, c) => toplam + c.akts);
 
   void _danismanaGonder() {
-    if (secilenAkts == 0 || secilenAkts > maxAkts) return;
+    if (secilenAkts == 0 || secilenAkts > maksimumAkts) return;
     setState(() {
-      isSubmitted = true;
-      advisorStatus = "⏳ Danışman Onayında";
+      onayaGonderildiMi = true;
+      danismanDurumu = "⏳ Danışman Onayında";
     });
   }
 
   @override
   Widget build(BuildContext context) {
     int akts = secilenAkts;
-    bool limitAsildi = akts > maxAkts;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    bool limitAsildi = akts > maksimumAkts;
+    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: [
         Container(
@@ -1192,13 +1302,15 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                             style: TextStyle(
                               color: limitAsildi
                                   ? Colors.redAccent
-                                  : (isDark ? Colors.white : Colors.black87),
+                                  : (karanlikModMu
+                                        ? Colors.white
+                                        : Colors.black87),
                               fontSize: 32,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
                           Text(
-                            " / $maxAkts AKTS",
+                            " / $maksimumAkts AKTS",
                             style: const TextStyle(
                               color: Colors.grey,
                               fontSize: 16,
@@ -1214,30 +1326,30 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: advisorStatus.contains("✅")
+                      color: danismanDurumu.contains("✅")
                           ? const Color(0xFF065F46)
-                          : (isSubmitted
+                          : (onayaGonderildiMi
                                 ? Colors.orange.withOpacity(0.2)
-                                : (isDark
+                                : (karanlikModMu
                                       ? const Color(0xFF0F172A)
                                       : Colors.grey[100])),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: advisorStatus.contains("✅")
+                        color: danismanDurumu.contains("✅")
                             ? const Color(0xFF34D399)
-                            : (isSubmitted
+                            : (onayaGonderildiMi
                                   ? Colors.orangeAccent
                                   : Theme.of(context).colorScheme.primary),
                       ),
                     ),
                     child: Text(
-                      advisorStatus,
+                      danismanDurumu,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: advisorStatus.contains("✅")
+                        color: danismanDurumu.contains("✅")
                             ? Colors.white
-                            : (isSubmitted
+                            : (onayaGonderildiMi
                                   ? Colors.orangeAccent
                                   : Theme.of(context).colorScheme.primary),
                       ),
@@ -1247,7 +1359,7 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
               ),
               const SizedBox(height: 12),
               LinearProgressIndicator(
-                value: (akts / maxAkts).clamp(0.0, 1.0),
+                value: (akts / maksimumAkts).clamp(0.0, 1.0),
                 color: limitAsildi
                     ? Colors.redAccent
                     : Theme.of(context).colorScheme.primary,
@@ -1267,30 +1379,32 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                 margin: const EdgeInsets.only(bottom: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: ders.isSelected
+                  side: ders.secildiMi
                       ? BorderSide(
-                          color: ders.isCompulsory
+                          color: ders.zorunluMu
                               ? Colors.orangeAccent
                               : Theme.of(context).colorScheme.primary,
                           width: 1.5,
                         )
                       : BorderSide.none,
                 ),
-                color: ders.isSelected
+                color: ders.secildiMi
                     ? Theme.of(context).cardColor
-                    : (isDark
+                    : (karanlikModMu
                           ? const Color(0xFF0F172A).withOpacity(0.6)
                           : Colors.grey[200]),
                 child: CheckboxListTile(
-                  activeColor: ders.isCompulsory
+                  activeColor: ders.zorunluMu
                       ? Colors.orangeAccent
                       : Theme.of(context).colorScheme.primary,
-                  checkColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-                  enabled: !isSubmitted && !advisorStatus.contains("✅"),
-                  value: ders.isSelected,
+                  checkColor: karanlikModMu
+                      ? const Color(0xFF0F172A)
+                      : Colors.white,
+                  enabled: !onayaGonderildiMi && !danismanDurumu.contains("✅"),
+                  value: ders.secildiMi,
                   onChanged: (val) {
                     setState(() {
-                      ders.isSelected = val ?? false;
+                      ders.secildiMi = val ?? false;
                     });
                   },
                   title: Row(
@@ -1298,7 +1412,7 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                     children: [
                       Expanded(
                         child: Text(
-                          "${ders.code} - ${ders.name}",
+                          "${ders.kod} - ${ders.ad}",
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -1311,7 +1425,7 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: ders.isCompulsory
+                          color: ders.zorunluMu
                               ? Colors.orange.withOpacity(0.2)
                               : Theme.of(
                                   context,
@@ -1319,11 +1433,11 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          ders.isCompulsory ? "Zorunlu" : "Seçmeli",
+                          ders.zorunluMu ? "Zorunlu" : "Seçmeli",
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: ders.isCompulsory
+                            color: ders.zorunluMu
                                 ? Colors.orange
                                 : Theme.of(context).colorScheme.primary,
                           ),
@@ -1334,7 +1448,7 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 6.0),
                     child: Text(
-                      "👤 ${ders.instructor}   |   🎖️ ${ders.akts} AKTS",
+                      "👤 ${ders.ogretimElemani}   |   🎖️ ${ders.akts} AKTS",
                       style: const TextStyle(color: Colors.grey, fontSize: 12),
                     ),
                   ),
@@ -1343,7 +1457,7 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
             },
           ),
         ),
-        if (!isSubmitted)
+        if (!onayaGonderildiMi)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: Theme.of(context).cardColor),
@@ -1377,9 +1491,9 @@ class _DersSecimiSayfasiState extends State<DersSecimiSayfasi> {
   }
 }
 
-// 3. NOT LİSTESİ (DÖNEM SEÇİCİLİ)
+// 3. NOT BİLGİSİ
 class NotBilgisiSayfasi extends StatefulWidget {
-  final List<Semester> tumDonemler;
+  final List<Donem> tumDonemler;
   final String ogrenciAd;
   final String ogrenciNo;
   const NotBilgisiSayfasi({
@@ -1389,30 +1503,32 @@ class NotBilgisiSayfasi extends StatefulWidget {
     required this.ogrenciNo,
   });
   @override
-  State<NotBilgisiSayfasi> createState() => _NotBilgisiSayfasiState();
+  State<NotBilgisiSayfasi> createState() => _NotBilgisiSayfasiDurumu();
 }
 
-class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
-  late Semester _seciliDonem;
+class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
+  late Donem _seciliDonem;
   @override
   void initState() {
     super.initState();
-    _seciliDonem = widget.tumDonemler.firstWhere(
-      (d) => d.isActive,
+    _seciliDonem = widget.tumDonemler.lastWhere(
+      (d) => d.aktifMi,
       orElse: () => widget.tumDonemler.last,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : const Color(0xFF0284C7),
+              color: karanlikModMu
+                  ? const Color(0xFF1E293B)
+                  : const Color(0xFF0284C7),
               borderRadius: const BorderRadius.only(
                 bottomLeft: Radius.circular(30),
                 bottomRight: Radius.circular(30),
@@ -1445,14 +1561,14 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
-                          color: isDark
+                          color: karanlikModMu
                               ? const Color(0xFF0F172A)
                               : Colors.white.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: DropdownButton<Semester>(
+                        child: DropdownButton<Donem>(
                           value: _seciliDonem,
-                          dropdownColor: isDark
+                          dropdownColor: karanlikModMu
                               ? const Color(0xFF0F172A)
                               : const Color(0xFF0284C7),
                           icon: const Icon(
@@ -1464,16 +1580,16 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                           ),
-                          items: widget.tumDonemler.map((Semester s) {
-                            return DropdownMenuItem<Semester>(
-                              value: s,
-                              child: Text(s.name),
+                          items: widget.tumDonemler.map((Donem d) {
+                            return DropdownMenuItem<Donem>(
+                              value: d,
+                              child: Text(d.ad),
                             );
                           }).toList(),
-                          onChanged: (nv) {
-                            if (nv != null)
+                          onChanged: (yeniDonem) {
+                            if (yeniDonem != null)
                               setState(() {
-                                _seciliDonem = nv;
+                                _seciliDonem = yeniDonem;
                               });
                           },
                         ),
@@ -1526,9 +1642,9 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: _seciliDonem.courses.length,
+              itemCount: _seciliDonem.dersler.length,
               itemBuilder: (context, index) {
-                final ders = _seciliDonem.courses[index];
+                final ders = _seciliDonem.dersler[index];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
@@ -1544,7 +1660,7 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
                           children: [
                             Expanded(
                               child: Text(
-                                "${ders.code} - ${ders.name}",
+                                "${ders.kod} - ${ders.ad}",
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -1568,7 +1684,7 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
                                   color: ders.gectiMi
-                                      ? (isDark
+                                      ? (karanlikModMu
                                             ? const Color(0xFF4ADE80)
                                             : Colors.green[700])
                                       : Colors.redAccent,
@@ -1583,36 +1699,36 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildInfoBadge(
+                            _bilgiRozetiOlustur(
                               context,
                               "Kredi",
-                              "${ders.credit}",
-                              isDark,
+                              "${ders.kredi}",
+                              karanlikModMu,
                             ),
-                            _buildInfoBadge(
+                            _bilgiRozetiOlustur(
                               context,
                               "Vize",
                               ders.vize == 0
                                   ? "-"
                                   : ders.vize.toStringAsFixed(0),
-                              isDark,
+                              karanlikModMu,
                             ),
-                            _buildInfoBadge(
+                            _bilgiRozetiOlustur(
                               context,
                               "Final",
                               ders.finalNotu == 0
                                   ? "-"
                                   : ders.finalNotu.toStringAsFixed(0),
-                              isDark,
+                              karanlikModMu,
                             ),
-                            _buildInfoBadge(
+                            _bilgiRozetiOlustur(
                               context,
                               "Ortalama",
                               ders.vize == 0
                                   ? "-"
                                   : ders.ortalama.toStringAsFixed(1),
-                              isDark,
-                              isHighlight: true,
+                              karanlikModMu,
+                              vurguluMu: true,
                             ),
                           ],
                         ),
@@ -1628,29 +1744,29 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
     );
   }
 
-  Widget _buildInfoBadge(
+  Widget _bilgiRozetiOlustur(
     BuildContext context,
-    String label,
-    String value,
-    bool isDark, {
-    bool isHighlight = false,
+    String etiket,
+    String deger,
+    bool karanlikModMu, {
+    bool vurguluMu = false,
   }) {
     return Column(
       children: [
         Text(
-          label,
+          etiket,
           style: TextStyle(
             fontSize: 12,
-            color: isDark ? Colors.grey : Colors.grey[600],
+            color: karanlikModMu ? Colors.grey : Colors.grey[600],
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          value,
+          deger,
           style: TextStyle(
             fontSize: 15,
-            fontWeight: isHighlight ? FontWeight.bold : FontWeight.w500,
-            color: isHighlight ? Theme.of(context).colorScheme.primary : null,
+            fontWeight: vurguluMu ? FontWeight.bold : FontWeight.w500,
+            color: vurguluMu ? Theme.of(context).colorScheme.primary : null,
           ),
         ),
       ],
@@ -1660,22 +1776,22 @@ class _NotBilgisiSayfasiState extends State<NotBilgisiSayfasi> {
 
 // 4. TRANSKRİPT
 class TranskriptSayfasi extends StatelessWidget {
-  final List<Semester> tumDonemler;
+  final List<Donem> tumDonemler;
   const TranskriptSayfasi({super.key, required this.tumDonemler});
   @override
   Widget build(BuildContext context) {
     double toplamPuan = 0;
     int toplamKredi = 0;
     for (var d in tumDonemler) {
-      for (var c in d.courses) {
+      for (var c in d.dersler) {
         if (c.harfNotu != '-') {
-          toplamPuan += c.katsayi * c.credit;
-          toplamKredi += c.credit;
+          toplamPuan += c.katsayi * c.kredi;
+          toplamKredi += c.kredi;
         }
       }
     }
     double cgpa = toplamKredi == 0 ? 0.0 : toplamPuan / toplamKredi;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -1713,7 +1829,7 @@ class TranskriptSayfasi extends StatelessWidget {
                     Text(
                       "Tüm Dönemler",
                       style: TextStyle(
-                        color: isDark
+                        color: karanlikModMu
                             ? const Color(0xFF4ADE80)
                             : Colors.green[700],
                         fontSize: 13,
@@ -1746,7 +1862,7 @@ class TranskriptSayfasi extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: tumDonemler.map((donem) {
                 double barYukseklik = (donem.donemOrtalamasi / 4.0) * 100;
-                bool guncelMi = donem.isActive;
+                bool guncelMi = donem.aktifMi;
                 return Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -1756,7 +1872,9 @@ class TranskriptSayfasi extends StatelessWidget {
                         style: TextStyle(
                           color: guncelMi
                               ? Theme.of(context).colorScheme.primary
-                              : (isDark ? Colors.white70 : Colors.black87),
+                              : (karanlikModMu
+                                    ? Colors.white70
+                                    : Colors.black87),
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -1768,7 +1886,7 @@ class TranskriptSayfasi extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: guncelMi
                               ? Theme.of(context).colorScheme.primary
-                              : (isDark
+                              : (karanlikModMu
                                     ? const Color(0xFF334155)
                                     : Colors.grey[300]),
                           borderRadius: const BorderRadius.vertical(
@@ -1780,7 +1898,7 @@ class TranskriptSayfasi extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          donem.name.replaceFirst(" ", "\n"),
+                          donem.ad.replaceFirst(" ", "\n"),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: guncelMi
@@ -1810,22 +1928,24 @@ class TranskriptSayfasi extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: ExpansionTile(
-                initiallyExpanded: donem.isActive,
+                initiallyExpanded: donem.aktifMi,
                 shape: const Border(),
                 iconColor: Theme.of(context).colorScheme.primary,
                 title: Text(
-                  donem.name,
+                  donem.ad,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 subtitle: Text(
                   "Dönem Ortalaması: ${donem.donemOrtalamasi.toStringAsFixed(2)}",
                   style: TextStyle(
-                    color: isDark ? const Color(0xFF4ADE80) : Colors.green[700],
+                    color: karanlikModMu
+                        ? const Color(0xFF4ADE80)
+                        : Colors.green[700],
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                children: donem.courses
+                children: donem.dersler
                     .map(
                       (ders) => ListTile(
                         contentPadding: const EdgeInsets.symmetric(
@@ -1833,7 +1953,7 @@ class TranskriptSayfasi extends StatelessWidget {
                           vertical: 0,
                         ),
                         title: Text(
-                          "${ders.code} - ${ders.name}",
+                          "${ders.kod} - ${ders.ad}",
                           style: const TextStyle(fontSize: 14),
                         ),
                         trailing: Container(
@@ -1842,7 +1962,7 @@ class TranskriptSayfasi extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: isDark
+                            color: karanlikModMu
                                 ? const Color(0xFF0F172A)
                                 : Colors.grey[100],
                             borderRadius: BorderRadius.circular(8),
@@ -1869,14 +1989,14 @@ class TranskriptSayfasi extends StatelessWidget {
 
 // 5. TRANSKRİPT SENARYOSU
 class TranskriptSenaryosuSayfasi extends StatefulWidget {
-  final Semester aktifDonem;
+  final Donem aktifDonem;
   const TranskriptSenaryosuSayfasi({super.key, required this.aktifDonem});
   @override
   State<TranskriptSenaryosuSayfasi> createState() =>
-      _TranskriptSenaryosuSayfasiState();
+      _TranskriptSenaryosuSayfasiDurumu();
 }
 
-class _TranskriptSenaryosuSayfasiState
+class _TranskriptSenaryosuSayfasiDurumu
     extends State<TranskriptSenaryosuSayfasi> {
   Map<String, String> beklenenNotlar = {};
   final double mevcutGNO = 2.85;
@@ -1884,23 +2004,23 @@ class _TranskriptSenaryosuSayfasiState
   @override
   void initState() {
     super.initState();
-    for (var ders in widget.aktifDonem.courses) {
-      beklenenNotlar[ders.name] = ders.harfNotu == '-' ? 'CC' : ders.harfNotu;
+    for (var ders in widget.aktifDonem.dersler) {
+      beklenenNotlar[ders.ad] = ders.harfNotu == '-' ? 'CC' : ders.harfNotu;
     }
   }
 
   double get yeniGNOHesapla {
     double toplamPuan = mevcutGNO * tamamlananKredi;
     int toplamYeniKredi = tamamlananKredi;
-    for (var ders in widget.aktifDonem.courses) {
-      double katsayi = _getKatsayi(beklenenNotlar[ders.name]!);
-      toplamPuan += katsayi * ders.credit;
-      toplamYeniKredi += ders.credit;
+    for (var ders in widget.aktifDonem.dersler) {
+      double katsayi = _katsayiGetir(beklenenNotlar[ders.ad]!);
+      toplamPuan += katsayi * ders.kredi;
+      toplamYeniKredi += ders.kredi;
     }
     return toplamYeniKredi == 0 ? 0.0 : toplamPuan / toplamYeniKredi;
   }
 
-  double _getKatsayi(String harf) {
+  double _katsayiGetir(String harf) {
     switch (harf) {
       case 'AA':
         return 4.0;
@@ -1940,21 +2060,21 @@ class _TranskriptSenaryosuSayfasiState
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: widget.aktifDonem.courses.length,
+            itemCount: widget.aktifDonem.dersler.length,
             itemBuilder: (context, index) {
-              final ders = widget.aktifDonem.courses[index];
+              final ders = widget.aktifDonem.dersler[index];
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   title: Text(
-                    ders.name,
+                    ders.ad,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                   trailing: DropdownButton<String>(
-                    value: beklenenNotlar[ders.name],
+                    value: beklenenNotlar[ders.ad],
                     dropdownColor: Theme.of(context).cardColor,
                     items:
                         ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF']
@@ -1962,9 +2082,9 @@ class _TranskriptSenaryosuSayfasiState
                               (v) => DropdownMenuItem(value: v, child: Text(v)),
                             )
                             .toList(),
-                    onChanged: (val) {
-                      if (val != null)
-                        setState(() => beklenenNotlar[ders.name] = val);
+                    onChanged: (deger) {
+                      if (deger != null)
+                        setState(() => beklenenNotlar[ders.ad] = deger);
                     },
                   ),
                 ),
@@ -1977,9 +2097,9 @@ class _TranskriptSenaryosuSayfasiState
   }
 }
 
-// 6. MÜFREDAT DURUM (MERKEZİ VERİ)
+// 6. MÜFREDAT DURUM
 class MufredatDurumSayfasi extends StatelessWidget {
-  final List<Semester> tumDonemler;
+  final List<Donem> tumDonemler;
   const MufredatDurumSayfasi({super.key, required this.tumDonemler});
   @override
   Widget build(BuildContext context) {
@@ -1995,11 +2115,11 @@ class MufredatDurumSayfasi extends StatelessWidget {
           ),
           child: ExpansionTile(
             title: Text(
-              donem.name,
+              donem.ad,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            initiallyExpanded: donem.isActive,
-            children: donem.courses.map((ders) {
+            initiallyExpanded: donem.aktifMi,
+            children: donem.dersler.map((ders) {
               bool isBasarili = ders.gectiMi;
               bool isAliniyor = ders.harfNotu == '-';
               Color statusColor = isAliniyor
@@ -2012,11 +2132,11 @@ class MufredatDurumSayfasi extends StatelessWidget {
                         : "Başarısız (${ders.harfNotu})");
               return ListTile(
                 title: Text(
-                  "${ders.code} - ${ders.name}",
+                  "${ders.kod} - ${ders.ad}",
                   style: const TextStyle(fontSize: 14),
                 ),
                 subtitle: Text(
-                  "AKTS: ${ders.credit}",
+                  "AKTS: ${ders.kredi}",
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: Container(
@@ -2150,7 +2270,7 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _buildMiniProgress(
+                child: _miniIlerlemeOlustur(
                   context,
                   "Zorunlu Ders",
                   90,
@@ -2160,7 +2280,7 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: _buildMiniProgress(
+                child: _miniIlerlemeOlustur(
                   context,
                   "Seçmeli Ders",
                   30,
@@ -2175,12 +2295,12 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
     );
   }
 
-  Widget _buildMiniProgress(
+  Widget _miniIlerlemeOlustur(
     BuildContext context,
-    String title,
-    int current,
-    int total,
-    Color color,
+    String baslik,
+    int guncel,
+    int toplam,
+    Color renk,
   ) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2191,19 +2311,19 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            title,
+            baslik,
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const SizedBox(height: 12),
           LinearProgressIndicator(
-            value: current / total,
-            color: color,
+            value: guncel / toplam,
+            color: renk,
             backgroundColor: Colors.grey[300],
             minHeight: 8,
           ),
           const SizedBox(height: 8),
           Text(
-            "$current / $total AKTS",
+            "$guncel / $toplam AKTS",
             style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
         ],
@@ -2212,7 +2332,242 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
   }
 }
 
-// 9. DERS PROGRAMI
+// 9. DERS VE ÖĞRETİM ELEMANI DEĞERLENDİRME ANKETLERİ (YENİ EKLENDİ!)
+class AnketlerSayfasi extends StatelessWidget {
+  const AnketlerSayfasi({super.key});
+
+  void _anketDoldurmaPenceresiAc(
+    BuildContext context,
+    Anket anket,
+    ObsSaglayici saglayici,
+  ) {
+    int yildizDers = 0;
+    int yildizHoca = 0;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+                left: 24,
+                right: 24,
+                top: 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "${anket.dersKodu} Değerlendirmesi",
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      anket.dersAdi,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      "Öğretim Elemanı: ${anket.hocaAdi}",
+                      style: const TextStyle(color: Colors.grey),
+                    ),
+                    const Divider(height: 32),
+
+                    const Text(
+                      "1. Dersin işlenişi ve materyal kalitesi nasıldı?",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(5, (index) {
+                        return IconButton(
+                          icon: Icon(
+                            index < yildizDers ? Icons.star : Icons.star_border,
+                            color: Colors.amber,
+                            size: 36,
+                          ),
+                          onPressed: () =>
+                              setModalState(() => yildizDers = index + 1),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      "2. Öğretim elemanının derse ilgisi ve hakimiyeti nasıldı?",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(5, (index) {
+                        return IconButton(
+                          icon: Icon(
+                            index < yildizHoca ? Icons.star : Icons.star_border,
+                            color: Colors.amber,
+                            size: 36,
+                          ),
+                          onPressed: () =>
+                              setModalState(() => yildizHoca = index + 1),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 16),
+
+                    TextField(
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: "Görüş ve Önerileriniz (İsteğe Bağlı)",
+                        alignLabelWithHint: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context).cardColor,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: (yildizDers > 0 && yildizHoca > 0)
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.grey,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: (yildizDers > 0 && yildizHoca > 0)
+                            ? () {
+                                saglayici.anketTamamla(
+                                  anket.id,
+                                ); // Merkezi veriyi güncelle
+                                Navigator.pop(context); // Pencereyi kapat
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      "Değerlendirmeniz başarıyla kaydedildi. Teşekkürler!",
+                                    ),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            : null,
+                        child: const Text(
+                          "ANKETİ GÖNDER",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Provider üzerinden anket listesini dinliyoruz
+    return Consumer<ObsSaglayici>(
+      builder: (context, saglayici, child) {
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: saglayici.anketler.length,
+          itemBuilder: (context, index) {
+            final anket = saglayici.anketler[index];
+            final karanlikModMu =
+                Theme.of(context).brightness == Brightness.dark;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(
+                  color: anket.tamamlandiMi
+                      ? Colors.transparent
+                      : Theme.of(context).colorScheme.primary,
+                  width: 1,
+                ),
+              ),
+              color: anket.tamamlandiMi
+                  ? (karanlikModMu
+                        ? const Color(0xFF0F172A).withOpacity(0.5)
+                        : Colors.grey[200])
+                  : Theme.of(context).cardColor,
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: Icon(
+                  anket.tamamlandiMi
+                      ? Icons.check_circle
+                      : Icons.pending_actions,
+                  color: anket.tamamlandiMi ? Colors.green : Colors.orange,
+                  size: 36,
+                ),
+                title: Text(
+                  "${anket.dersKodu} - ${anket.dersAdi}",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text("Hoca: ${anket.hocaAdi}"),
+                trailing: anket.tamamlandiMi
+                    ? const Text(
+                        "Tamamlandı",
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    : ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                        ),
+                        onPressed: () => _anketDoldurmaPenceresiAc(
+                          context,
+                          anket,
+                          saglayici,
+                        ),
+                        child: const Text(
+                          "Doldur",
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// 10. DERS PROGRAMI
 class DersProgramiSayfasi extends StatelessWidget {
   const DersProgramiSayfasi({super.key});
   @override
@@ -2239,7 +2594,7 @@ class DersProgramiSayfasi extends StatelessWidget {
   }
 }
 
-// 10. SINAV TAKVİMİ
+// 11. SINAV TAKVİMİ
 class SinavTakvimiSayfasi extends StatelessWidget {
   const SinavTakvimiSayfasi({super.key});
   @override
@@ -2262,7 +2617,7 @@ class SinavTakvimiSayfasi extends StatelessWidget {
   }
 }
 
-// 11. AKADEMİK TAKVİM
+// 12. AKADEMİK TAKVİM
 class AkademikTakvimSayfasi extends StatelessWidget {
   const AkademikTakvimSayfasi({super.key});
   @override
@@ -2284,13 +2639,13 @@ class AkademikTakvimSayfasi extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       itemCount: takvim.length,
       itemBuilder: (context, index) {
-        final item = takvim[index];
+        final eleman = takvim[index];
         IconData ikon;
         Color renk;
-        if (item["tip"] == "tatil") {
+        if (eleman["tip"] == "tatil") {
           ikon = Icons.beach_access;
           renk = Colors.redAccent;
-        } else if (item["tip"] == "kayit") {
+        } else if (eleman["tip"] == "kayit") {
           ikon = Icons.app_registration;
           renk = Colors.greenAccent;
         } else {
@@ -2309,11 +2664,11 @@ class AkademikTakvimSayfasi extends StatelessWidget {
               child: Icon(ikon, color: renk),
             ),
             title: Text(
-              item["olay"],
+              eleman["olay"],
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
-              item["tarih"],
+              eleman["tarih"],
               style: const TextStyle(color: Colors.grey),
             ),
           ),
@@ -2323,7 +2678,7 @@ class AkademikTakvimSayfasi extends StatelessWidget {
   }
 }
 
-// 12. STAJ İŞLEMLERİ
+// 13. STAJ İŞLEMLERİ
 class StajIslemleriSayfasi extends StatelessWidget {
   const StajIslemleriSayfasi({super.key});
   @override
@@ -2376,7 +2731,7 @@ class StajIslemleriSayfasi extends StatelessWidget {
   }
 }
 
-// 13. HARÇ BİLGİLERİ
+// 14. HARÇ BİLGİLERİ
 class HarcBilgileriSayfasi extends StatelessWidget {
   const HarcBilgileriSayfasi({super.key});
   @override
@@ -2399,7 +2754,7 @@ class HarcBilgileriSayfasi extends StatelessWidget {
   }
 }
 
-// 14. DİĞER BELGELER
+// 15. DİĞER BELGELER
 class BelgeTalebiSayfasi extends StatelessWidget {
   const BelgeTalebiSayfasi({super.key});
   @override
@@ -2427,7 +2782,7 @@ class BelgeTalebiSayfasi extends StatelessWidget {
   }
 }
 
-// 15. KAMPÜS KART VE YEMEKHANE
+// 16. KAMPÜS KART VE YEMEKHANE
 class KampusKartSayfasi extends StatelessWidget {
   final String ogrenciAd;
   final String ogrenciNo;
@@ -2460,18 +2815,18 @@ class KampusKartSayfasi extends StatelessWidget {
             TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 30.0, end: 0.0),
               duration: const Duration(seconds: 30),
-              builder: (context, value, child) {
+              builder: (context, deger, child) {
                 return Column(
                   children: [
                     LinearProgressIndicator(
-                      value: value / 30,
+                      value: deger / 30,
                       backgroundColor: Colors.grey[300],
-                      color: value > 10 ? Colors.green : Colors.red,
+                      color: deger > 10 ? Colors.green : Colors.red,
                       minHeight: 10,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      "Karekod ${value.toInt()} saniye içinde yenilenecek",
+                      "Karekod ${deger.toInt()} saniye içinde yenilenecek",
                       style: TextStyle(color: Colors.grey[700], fontSize: 13),
                     ),
                   ],
@@ -2492,7 +2847,7 @@ class KampusKartSayfasi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
     final bugunTarih =
         "${DateTime.now().day.toString().padLeft(2, '0')}.${DateTime.now().month.toString().padLeft(2, '0')}.${DateTime.now().year}";
 
@@ -2595,7 +2950,7 @@ class KampusKartSayfasi extends StatelessWidget {
               Text(
                 bugunTarih,
                 style: TextStyle(
-                  color: isDark ? Colors.grey : Colors.grey[700],
+                  color: karanlikModMu ? Colors.grey : Colors.grey[700],
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2608,32 +2963,32 @@ class KampusKartSayfasi extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _buildYemekSatiri(
+                _yemekSatiriOlustur(
                   Icons.soup_kitchen,
                   "Mercimek Çorbası",
                   "Başlangıç",
-                  isDark,
+                  karanlikModMu,
                 ),
                 const Divider(height: 1),
-                _buildYemekSatiri(
+                _yemekSatiriOlustur(
                   Icons.set_meal,
                   "Orman Kebabı",
                   "Ana Yemek",
-                  isDark,
+                  karanlikModMu,
                 ),
                 const Divider(height: 1),
-                _buildYemekSatiri(
+                _yemekSatiriOlustur(
                   Icons.rice_bowl,
                   "Tereyağlı Pirinç Pilavı",
                   "Yardımcı Yemek",
-                  isDark,
+                  karanlikModMu,
                 ),
                 const Divider(height: 1),
-                _buildYemekSatiri(
+                _yemekSatiriOlustur(
                   Icons.apple,
                   "Mevsim Meyveleri",
                   "Tatlı / Meyve",
-                  isDark,
+                  karanlikModMu,
                 ),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -2650,7 +3005,7 @@ class KampusKartSayfasi extends StatelessWidget {
                       Text(
                         "🌱 Vejetaryen: Zeytinyağlı Enginar",
                         style: TextStyle(
-                          color: isDark
+                          color: karanlikModMu
                               ? const Color(0xFF4ADE80)
                               : Colors.green[800],
                           fontSize: 13,
@@ -2676,20 +3031,23 @@ class KampusKartSayfasi extends StatelessWidget {
     );
   }
 
-  Widget _buildYemekSatiri(
-    IconData icon,
+  Widget _yemekSatiriOlustur(
+    IconData ikon,
     String yemekAdi,
     String tur,
-    bool isDark,
+    bool karanlikModMu,
   ) {
     return ListTile(
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : Colors.grey[100],
+          color: karanlikModMu ? const Color(0xFF0F172A) : Colors.grey[100],
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: isDark ? Colors.white70 : Colors.black87),
+        child: Icon(
+          ikon,
+          color: karanlikModMu ? Colors.white70 : Colors.black87,
+        ),
       ),
       title: Text(
         yemekAdi,
@@ -2703,14 +3061,14 @@ class KampusKartSayfasi extends StatelessWidget {
   }
 }
 
-// 16. DUYURULAR
+// 17. DUYURULAR
 class DuyurularSayfasi extends StatelessWidget {
-  final List<Announcement> duyurular;
-  final VoidCallback onUpdate;
+  final List<Duyuru> duyurular;
+  final VoidCallback sayfayiGuncelle;
   const DuyurularSayfasi({
     super.key,
     required this.duyurular,
-    required this.onUpdate,
+    required this.sayfayiGuncelle,
   });
   @override
   Widget build(BuildContext context) {
@@ -2718,17 +3076,17 @@ class DuyurularSayfasi extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       itemCount: duyurular.length,
       itemBuilder: (context, index) {
-        final d = duyurular[index];
+        final duyuru = duyurular[index];
         return Card(
           child: ListTile(
             title: Text(
-              d.title,
+              duyuru.baslik,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: Text(d.content),
+            subtitle: Text(duyuru.icerik),
             onTap: () {
-              d.isRead = true;
-              onUpdate();
+              duyuru.okunduMu = true;
+              sayfayiGuncelle();
             },
           ),
         );
