@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 // --- GLOBAL TEMA YÖNETİCİSİ ---
 final ValueNotifier<ThemeMode> temaYoneticisi = ValueNotifier(ThemeMode.dark);
@@ -192,7 +193,6 @@ class SecilebilirDers {
   });
 }
 
-// YENİ EKLENEN MODEL: ANKET
 class Anket {
   String id;
   String dersKodu;
@@ -237,7 +237,6 @@ class ObsSaglayici extends ChangeNotifier {
     ),
   ];
 
-  // YENİ EKLENEN VERİ: Anket Listesi
   List<Anket> anketler = [
     Anket(
       id: "101",
@@ -265,38 +264,39 @@ class ObsSaglayici extends ChangeNotifier {
   Future<void> apiVerileriniCek() async {
     yukleniyorMu = true;
     notifyListeners();
-    await Future.delayed(const Duration(seconds: 1)); // API Gecikmesi
-    const String sunucuYaniti = '''
-    {
-      "ogrenci": { "ad": "Ahmet Yılmaz", "no": "20231024050" },
-      "donemler": [
-        { "ad": "1. Yarıyıl (Güz)", "aktifMi": false, "dersler": [ {"kod": "CENG101", "ad": "Programlama Temelleri", "kredi": 4, "vize": 80, "finalNotu": 90, "harfKesen": "BA"}, {"kod": "MATH101", "ad": "Matematik I", "kredi": 4, "vize": 70, "finalNotu": 80, "harfKesen": "BB"}, {"kod": "PHYS101", "ad": "Fizik I", "kredi": 3, "vize": 60, "finalNotu": 65, "harfKesen": "CB"} ] },
-        { "ad": "2. Yarıyıl (Bahar)", "aktifMi": false, "dersler": [ {"kod": "CENG102", "ad": "Nesne Yönelimli Programlama", "kredi": 4, "vize": 85, "finalNotu": 90, "harfKesen": "AA"}, {"kod": "MATH102", "ad": "Matematik II", "kredi": 4, "vize": 30, "finalNotu": 40, "harfKesen": "FF"}, {"kod": "MATH104", "ad": "Lineer Cebir", "kredi": 3, "vize": 75, "finalNotu": 80, "harfKesen": "BB"} ] },
-        { "ad": "3. Yarıyıl (Güz)", "aktifMi": false, "dersler": [ {"kod": "CENG201", "ad": "Veri Yapıları", "kredi": 4, "vize": 90, "finalNotu": 95, "harfKesen": "AA"}, {"kod": "CENG203", "ad": "Lojik Devreler", "kredi": 3, "vize": 70, "finalNotu": 80, "harfKesen": "BB"} ] },
-        { "ad": "4. Yarıyıl (Bahar)", "aktifMi": true, "dersler": [ {"kod": "CENG202", "ad": "Mobil Programlama", "kredi": 4, "vize": 85, "finalNotu": 90, "harfKesen": null}, {"kod": "CENG204", "ad": "Veritabanı Yönetimi", "kredi": 4, "vize": 65, "finalNotu": 75, "harfKesen": null}, {"kod": "MATH202", "ad": "Ayrık Matematik", "kredi": 3, "vize": 45, "finalNotu": 50, "harfKesen": null}, {"kod": "MATH102", "ad": "Matematik II (Alttan)", "kredi": 4, "vize": 70, "finalNotu": 0, "harfKesen": null} ] }
-      ]
+
+    try {
+      final url = Uri.parse('http://10.0.2.2:8080/api/ogrenci/notlar');
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final veri = json.decode(utf8.decode(response.bodyBytes));
+
+        ogrenciAd = veri['ogrenci']['ad'];
+        ogrenciNo = veri['ogrenci']['no'];
+        tumDonemler = (veri['donemler'] as List)
+            .map((d) => Donem.fromJson(d))
+            .toList();
+      } else {
+        print("Sunucu Hatası: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Bağlantı Hatası: $e");
+    } finally {
+      yukleniyorMu = false;
+      notifyListeners();
     }
-    ''';
-    final veri = json.decode(sunucuYaniti);
-    ogrenciAd = veri['ogrenci']['ad'];
-    ogrenciNo = veri['ogrenci']['no'];
-    tumDonemler = (veri['donemler'] as List)
-        .map((d) => Donem.fromJson(d))
-        .toList();
-    yukleniyorMu = false;
-    notifyListeners();
   }
 
   void duyuruOkunduIsaretle() {
     notifyListeners();
   }
 
-  // YENİ EKLENEN METOT: Anket Tamamlama
   void anketTamamla(String anketId) {
     final indeks = anketler.indexWhere((a) => a.id == anketId);
     if (indeks != -1) {
       anketler[indeks].tamamlandiMi = true;
-      notifyListeners(); // Ekranı güncelle
+      notifyListeners();
     }
   }
 }
@@ -598,7 +598,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
           MufredatDurumSayfasi(tumDonemler: saglayici.tumDonemler), // 6
           const DevamsizlikSayfasi(), // 7
           const MezuniyetIlerlemeSayfasi(), // 8
-          const AnketlerSayfasi(), // 9 - YENİ EKLENDİ
+          const AnketlerSayfasi(), // 9
           const DersProgramiSayfasi(), // 10
           const SinavTakvimiSayfasi(), // 11
           const AkademikTakvimSayfasi(), // 12
@@ -760,7 +760,6 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                     ),
                   ),
                 ),
-
                 _cekmecedenElemanOlustur(
                   Icons.person_outline,
                   "Özlük Bilgileri",
@@ -776,7 +775,6 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                   altOgeMi: false,
                 ),
                 const Divider(),
-
                 Theme(
                   data: Theme.of(
                     context,
@@ -840,11 +838,10 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                         "Anketler",
                         9,
                         karanlikModMu,
-                      ), // YENİ EKLENDİ
+                      ),
                     ],
                   ),
                 ),
-
                 Theme(
                   data: Theme.of(
                     context,
@@ -901,7 +898,6 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                     ],
                   ),
                 ),
-
                 Theme(
                   data: Theme.of(
                     context,
@@ -933,7 +929,6 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                     ],
                   ),
                 ),
-
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout, color: Colors.redAccent),
@@ -1448,7 +1443,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 6.0),
                     child: Text(
-                      "👤 ${ders.ogretimElemani}   |   🎖️ ${ders.akts} AKTS",
+                      "👤 ${ders.ogretimElemani}    |    🎖️ ${ders.akts} AKTS",
                       style: const TextStyle(color: Colors.grey, fontSize: 12),
                     ),
                   ),
@@ -1491,7 +1486,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
   }
 }
 
-// 3. NOT BİLGİSİ
+// 3. NOT BİLGİSİ (DÜZELTİLDİ: Taşma / Overflow problemi giderildi)
 class NotBilgisiSayfasi extends StatefulWidget {
   final List<Donem> tumDonemler;
   final String ogrenciAd;
@@ -1524,7 +1519,7 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
       body: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: karanlikModMu
                   ? const Color(0xFF1E293B)
@@ -1536,7 +1531,9 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // SOL TARAF: Expanded ile sarmalandı ki sağdaki kutuyla çarpışıp taşma yapmasın!
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1544,22 +1541,24 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                       Text(
                         widget.ogrenciAd,
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         "No: ${widget.ogrenciNo}",
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 14,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
                           color: karanlikModMu
                               ? const Color(0xFF0F172A)
@@ -1579,6 +1578,7 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
                           items: widget.tumDonemler.map((Donem d) {
                             return DropdownMenuItem<Donem>(
@@ -1587,20 +1587,23 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                             );
                           }).toList(),
                           onChanged: (yeniDonem) {
-                            if (yeniDonem != null)
+                            if (yeniDonem != null) {
                               setState(() {
                                 _seciliDonem = yeniDonem;
                               });
+                            }
                           },
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                // SAĞ TARAF: Dönem Ortalaması Kutusu
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 14,
+                    vertical: 10,
                   ),
                   decoration: BoxDecoration(
                     color: _seciliDonem.donemOrtalamasi >= 2.0
@@ -1628,7 +1631,7 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                       Text(
                         _seciliDonem.donemOrtalamasi.toStringAsFixed(2),
                         style: const TextStyle(
-                          fontSize: 24,
+                          fontSize: 22,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
@@ -2332,7 +2335,7 @@ class MezuniyetIlerlemeSayfasi extends StatelessWidget {
   }
 }
 
-// 9. DERS VE ÖĞRETİM ELEMANI DEĞERLENDİRME ANKETLERİ (YENİ EKLENDİ!)
+// 9. DERS VE ÖĞRETİM ELEMANI DEĞERLENDİRME ANKETLERİ
 class AnketlerSayfasi extends StatelessWidget {
   const AnketlerSayfasi({super.key});
 
@@ -2386,7 +2389,6 @@ class AnketlerSayfasi extends StatelessWidget {
                       style: const TextStyle(color: Colors.grey),
                     ),
                     const Divider(height: 32),
-
                     const Text(
                       "1. Dersin işlenişi ve materyal kalitesi nasıldı?",
                       style: TextStyle(fontWeight: FontWeight.bold),
@@ -2407,7 +2409,6 @@ class AnketlerSayfasi extends StatelessWidget {
                       }),
                     ),
                     const SizedBox(height: 16),
-
                     const Text(
                       "2. Öğretim elemanının derse ilgisi ve hakimiyeti nasıldı?",
                       style: TextStyle(fontWeight: FontWeight.bold),
@@ -2428,7 +2429,6 @@ class AnketlerSayfasi extends StatelessWidget {
                       }),
                     ),
                     const SizedBox(height: 16),
-
                     TextField(
                       maxLines: 3,
                       decoration: InputDecoration(
@@ -2442,7 +2442,6 @@ class AnketlerSayfasi extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 24),
-
                     SizedBox(
                       width: double.infinity,
                       height: 50,
@@ -2457,10 +2456,8 @@ class AnketlerSayfasi extends StatelessWidget {
                         ),
                         onPressed: (yildizDers > 0 && yildizHoca > 0)
                             ? () {
-                                saglayici.anketTamamla(
-                                  anket.id,
-                                ); // Merkezi veriyi güncelle
-                                Navigator.pop(context); // Pencereyi kapat
+                                saglayici.anketTamamla(anket.id);
+                                Navigator.pop(context);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
@@ -2493,7 +2490,6 @@ class AnketlerSayfasi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Provider üzerinden anket listesini dinliyoruz
     return Consumer<ObsSaglayici>(
       builder: (context, saglayici, child) {
         return ListView.builder(
