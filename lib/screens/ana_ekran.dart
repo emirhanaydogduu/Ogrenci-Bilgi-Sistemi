@@ -94,24 +94,35 @@ class _AnaEkranDurumu extends State<AnaEkran> {
 
         final List<Widget> sayfalar = [
           OzlukBilgileriSayfasi(profil: profil), // 0
-          const DanismanBilgileriSayfasi(), // 1
-          const DersSecimiSayfasi(), // 2
+          saglayici.danisman == null
+              ? const Center(child: Text('Danışman bilgisi bulunamadı.'))
+              : DanismanBilgileriSayfasi(danisman: saglayici.danisman!), // 1
+          DersSecimiSayfasi(
+            acilanDersler: saglayici.acilanDersler,
+            yukleniyor: saglayici.acilanDerslerYukleniyor,
+            hata: saglayici.acilanDerslerHatasi,
+            tekrarDene: saglayici.acilanDersleriYukle,
+          ),
           NotBilgisiSayfasi(
             tumDonemler: saglayici.tumDonemler,
             ogrenciAd: saglayici.ogrenciAd,
             ogrenciNo: saglayici.ogrenciNo,
           ), // 3
-          TranskriptSayfasi(tumDonemler: saglayici.tumDonemler), // 4
+          TranskriptSayfasi(
+            tumDonemler: saglayici.tumDonemler,
+            genelNotOrtalamasi: saglayici.genelNotOrtalamasi,
+            toplamKredi: saglayici.toplamKredi,
+          ), // 4
           TranskriptSenaryosuSayfasi(
             aktifDonem: saglayici.tumDonemler.lastWhere((d) => d.aktifMi),
           ), // 5
           MufredatDurumSayfasi(tumDonemler: saglayici.tumDonemler), // 6
-          const DevamsizlikSayfasi(), // 7
+          DevamsizlikSayfasi(devamsizliklar: saglayici.devamsizliklar), // 7
           const MezuniyetIlerlemeSayfasi(), // 8
           const AnketlerSayfasi(), // 9
-          const DersProgramiSayfasi(), // 10
-          const SinavTakvimiSayfasi(), // 11
-          const AkademikTakvimSayfasi(), // 12
+          DersProgramiSayfasi(dersler: saglayici.dersProgramlari), // 10
+          SinavTakvimiSayfasi(sinavlar: saglayici.sinavlar), // 11
+          AkademikTakvimSayfasi(takvim: saglayici.akademikTakvim),
           const StajIslemleriSayfasi(), // 13
           const HarcBilgileriSayfasi(), // 14
           const BelgeTalebiSayfasi(), // 15
@@ -121,7 +132,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
           ), // 16
           DuyurularSayfasi(
             duyurular: saglayici.duyurular,
-            sayfayiGuncelle: () => saglayici.duyuruOkunduIsaretle(),
+            okunduIsaretle: saglayici.duyuruOkunduIsaretle,
           ), // 17
         ];
 
@@ -250,7 +261,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                     ),
                   ),
                   accountEmail: Text(
-                    "No: ${saglayici.ogrenciNo}\n${profil.bolum}",
+                    "No: ${saglayici.ogrenciNo}\nBilgisayar Mühendisliği",
                     style: TextStyle(
                       color: karanlikModMu
                           ? const Color(0xFF38BDF8)
@@ -509,7 +520,9 @@ class _AnaEkranDurumu extends State<AnaEkran> {
             )
           : null,
       selected: secildiMi,
-      selectedTileColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+      selectedTileColor: Theme.of(
+        context,
+      ).colorScheme.primary.withValues(alpha: 0.1),
       onTap: () {
         setState(() => _secilenSayfa = indeks);
         Navigator.pop(context);

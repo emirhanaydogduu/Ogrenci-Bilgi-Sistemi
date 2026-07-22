@@ -94,7 +94,7 @@ class KampusKartSayfasi extends StatelessWidget {
                     Text(
                       "KAMPÜSKART",
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 2,
@@ -210,7 +210,7 @@ class KampusKartSayfasi extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4ADE80).withOpacity(0.15),
+                    color: const Color(0xFF4ADE80).withValues(alpha: 0.15),
                     borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(16),
                       bottomRight: Radius.circular(16),

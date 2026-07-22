@@ -10,6 +10,16 @@ public class OgrenciService {
         this.ogrenciRepository = ogrenciRepository;
     }
 
+    public DanismanCevabi danismanGetir(String ogrenciNo) {
+        Ogrenci ogrenci = ogrenciRepository.findByOgrenciNo(ogrenciNo)
+            .orElseThrow(() -> new OgrenciBulunamadiException(ogrenciNo));
+        Akademisyen danisman = ogrenci.getDanisman();
+        if (danisman == null) {
+            throw new DanismanBulunamadiException(ogrenciNo);
+        }
+        return new DanismanCevabi(danisman);
+    }
+
     public OgrenciProfilCevabi profilGetir(String ogrenciNo) {
         Ogrenci ogrenci = ogrenciRepository.findByOgrenciNo(ogrenciNo)
             .orElseThrow(() -> new OgrenciBulunamadiException(ogrenciNo));

@@ -3,20 +3,23 @@ import '../models/donem.dart';
 
 class TranskriptSayfasi extends StatelessWidget {
   final List<Donem> tumDonemler;
-  const TranskriptSayfasi({super.key, required this.tumDonemler});
+  final double genelNotOrtalamasi;
+  final int toplamKredi;
+
+  const TranskriptSayfasi({
+    super.key,
+    required this.tumDonemler,
+    required this.genelNotOrtalamasi,
+    required this.toplamKredi,
+  });
   @override
   Widget build(BuildContext context) {
-    double toplamPuan = 0;
-    int toplamKredi = 0;
-    for (var d in tumDonemler) {
-      for (var c in d.dersler) {
-        if (c.harfNotu != '-') {
-          toplamPuan += c.katsayi * c.kredi;
-          toplamKredi += c.kredi;
-        }
-      }
+    if (tumDonemler.isEmpty) {
+      return const Center(
+        child: Text('Transkript için not kaydı bulunamadı.'),
+      );
     }
-    double cgpa = toplamKredi == 0 ? 0.0 : toplamPuan / toplamKredi;
+    final cgpa = genelNotOrtalamasi;
     final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
@@ -53,7 +56,7 @@ class TranskriptSayfasi extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      "Tüm Dönemler",
+                      "$toplamKredi kredi üzerinden",
                       style: TextStyle(
                         color: karanlikModMu
                             ? const Color(0xFF4ADE80)

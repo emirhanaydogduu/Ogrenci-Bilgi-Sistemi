@@ -46,6 +46,10 @@ public class Ogrenci {
     @Column(name = "fotograf_url")
     private String fotografUrl;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "danisman_id")
+    private Akademisyen danisman;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getOgrenciNo() { return ogrenciNo; }
@@ -78,4 +82,6 @@ public class Ogrenci {
     public void setOgrenimDurumu(String ogrenimDurumu) { this.ogrenimDurumu = ogrenimDurumu; }
     public String getFotografUrl() { return fotografUrl; }
     public void setFotografUrl(String fotografUrl) { this.fotografUrl = fotografUrl; }
+    public Akademisyen getDanisman() { return danisman; }
+    public void setDanisman(Akademisyen danisman) { this.danisman = danisman; }
 }

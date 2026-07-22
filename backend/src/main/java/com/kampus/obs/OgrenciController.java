@@ -9,15 +9,18 @@ import org.springframework.web.bind.annotation.*;
 @CrossOrigin(origins = "*")
 public class OgrenciController {
 
-    private final NotRepository notRepository;
+    private final NotService notService;
     private final OgrenciService ogrenciService;
+    private final DuyuruRepository duyuruRepository;
 
     public OgrenciController(
-        NotRepository notRepository,
-        OgrenciService ogrenciService
+        NotService notService,
+        OgrenciService ogrenciService,
+        DuyuruRepository duyuruRepository
     ) {
-        this.notRepository = notRepository;
+        this.notService = notService;
         this.ogrenciService = ogrenciService;
+        this.duyuruRepository = duyuruRepository;
     }
 
     @GetMapping("/{ogrenciNo}/profil")
@@ -27,59 +30,44 @@ public class OgrenciController {
         return ogrenciService.profilGetir(ogrenciNo);
     }
 
-    @GetMapping("/{ogrenciNo}/notlar")
-    public Map<String, Object> notlariGetir(
-        @PathVariable String ogrenciNo
+    @GetMapping("/{ogrenciNo}/danisman")
+    public DanismanCevabi danismanGetir(@PathVariable String ogrenciNo) {
+        return ogrenciService.danismanGetir(ogrenciNo);
+    }
+
+    @GetMapping("/{ogrenciNo}/duyurular")
+    public List<DuyuruCevabi> duyurulariGetir(@PathVariable String ogrenciNo) {
+        ogrenciService.profilGetir(ogrenciNo);
+        return duyuruRepository
+            .findByOgrenciNoOrOgrenciNoIsNullOrderByTarihDesc(ogrenciNo)
+            .stream()
+            .map(DuyuruCevabi::new)
+            .toList();
+    }
+
+    @PatchMapping("/{ogrenciNo}/duyurular/{duyuruId}/okundu")
+    public ResponseEntity<Void> duyuruyuOkunduIsaretle(
+        @PathVariable String ogrenciNo,
+        @PathVariable Long duyuruId
     ) {
-        OgrenciProfilCevabi profil = ogrenciService.profilGetir(ogrenciNo);
-        List<NotKaydi> notlar = notRepository.findByOgrenciNo(ogrenciNo);
+        Duyuru duyuru = duyuruRepository.findByIdAndOgrenciNo(duyuruId, ogrenciNo)
+            .orElseThrow(() -> new IllegalArgumentException("Duyuru bulunamadı."));
+        duyuru.setOkunduMu(true);
+        duyuruRepository.save(duyuru);
+        return ResponseEntity.noContent().build();
+    }
 
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("ogrenci", Map.of(
-            "ad", profil.getAdSoyad(),
-            "no", profil.getOgrenciNo()
-        ));
-
-        Map<String, List<Map<String, Object>>> donemHaritasi = new LinkedHashMap<>();
-        Map<String, Boolean> donemAktiflik = new HashMap<>();
-
-        for (NotKaydi kayit : notlar) {
-            String donem = kayit.getDonemAdi();
-            donemHaritasi.putIfAbsent(donem, new ArrayList<>());
-            donemAktiflik.put(donem, kayit.isAktifDonem());
-
-            Map<String, Object> ders = new LinkedHashMap<>();
-            ders.put("kod", kayit.getDersKodu());
-            ders.put("ad", kayit.getDersAdi());
-            ders.put("kredi", kayit.getKredi());
-            ders.put("vize", kayit.getVize());
-            ders.put("finalNotu", kayit.getFinalNotu());
-            ders.put("harfKesen", kayit.getHarfKesen());
-            donemHaritasi.get(donem).add(ders);
-        }
-
-        List<Map<String, Object>> donemler = new ArrayList<>();
-        for (String donemAdi : donemHaritasi.keySet()) {
-            Map<String, Object> donem = new LinkedHashMap<>();
-            donem.put("ad", donemAdi);
-            donem.put("aktifMi", donemAktiflik.get(donemAdi));
-            donem.put("dersler", donemHaritasi.get(donemAdi));
-            donemler.add(donem);
-        }
-
-        response.put("donemler", donemler);
-        return response;
+    @GetMapping("/{ogrenciNo}/notlar")
+    public NotlarCevabi notlariGetir(@PathVariable String ogrenciNo) {
+        return notService.notlariGetir(ogrenciNo);
     }
 
     @PostMapping("/{ogrenciNo}/notlar")
-    public ResponseEntity<String> notEkle(
+    public ResponseEntity<NotKaydi> notEkle(
         @PathVariable String ogrenciNo,
         @RequestBody NotKaydi yeniNot
     ) {
-        ogrenciService.profilGetir(ogrenciNo);
-        yeniNot.setId(null);
-        yeniNot.setOgrenciNo(ogrenciNo);
-        notRepository.save(yeniNot);
-        return ResponseEntity.ok("Ders başarıyla veritabanına eklendi.");
+        return ResponseEntity.ok(notService.notEkle(ogrenciNo, yeniNot));
     }
+
 }

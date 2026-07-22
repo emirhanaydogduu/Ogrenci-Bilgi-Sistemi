@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../models/devamsizlik.dart';
 
 class DevamsizlikSayfasi extends StatelessWidget {
-  const DevamsizlikSayfasi({super.key});
+  final List<Devamsizlik> devamsizliklar;
+
+  const DevamsizlikSayfasi({super.key, required this.devamsizliklar});
   @override
   Widget build(BuildContext context) {
     return ListView(

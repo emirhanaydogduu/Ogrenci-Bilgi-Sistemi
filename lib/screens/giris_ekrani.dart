@@ -12,7 +12,7 @@ class GirisEkrani extends StatefulWidget {
 
 class _GirisEkraniDurumu extends State<GirisEkrani> {
   final _formAnahtari = GlobalKey<FormState>();
-  final _numaraKontrolcusu = TextEditingController();
+  final _numaraKontrolcusu = TextEditingController(text: '20231024050');
   final _sifreKontrolcusu = TextEditingController(text: '123456');
   final _authService = AuthService();
   final _oturumService = OturumService();
@@ -118,7 +118,7 @@ class _GirisEkraniDurumu extends State<GirisEkrani> {
                     padding: const EdgeInsets.all(12),
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
+                      color: Colors.red.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: Colors.redAccent),
                     ),

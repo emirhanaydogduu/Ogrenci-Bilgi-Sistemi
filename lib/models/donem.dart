@@ -1,30 +1,31 @@
 import 'ders.dart';
 
 class Donem {
-  String ad;
-  bool aktifMi;
-  List<Ders> dersler;
-  Donem({required this.ad, required this.aktifMi, required this.dersler});
+  final String ad;
+  final bool aktifMi;
+  final List<Ders> dersler;
+  final double donemOrtalamasi;
+  final int toplamKredi;
+
+  const Donem({
+    required this.ad,
+    required this.aktifMi,
+    required this.dersler,
+    required this.donemOrtalamasi,
+    required this.toplamKredi,
+  });
 
   factory Donem.fromJson(Map<String, dynamic> json) {
-    var dersListesi = json['dersler'] as List;
+    final dersVerileri = json['dersler'] as List<dynamic>? ?? const [];
     return Donem(
-      ad: json['ad'],
-      aktifMi: json['aktifMi'],
-      dersler: dersListesi.map((i) => Ders.fromJson(i)).toList(),
+      ad: json['ad'] as String? ?? '',
+      aktifMi: json['aktifMi'] as bool? ?? false,
+      dersler: dersVerileri
+          .map((veri) => Ders.fromJson(veri as Map<String, dynamic>))
+          .toList(),
+      donemOrtalamasi:
+          (json['donemOrtalamasi'] as num?)?.toDouble() ?? 0,
+      toplamKredi: (json['toplamKredi'] as num?)?.toInt() ?? 0,
     );
-  }
-
-  double get donemOrtalamasi {
-    if (dersler.isEmpty) return 0.0;
-    double toplamPuan = 0;
-    int toplamKredi = 0;
-    for (var ders in dersler) {
-      if (ders.harfNotu != '-') {
-        toplamPuan += ders.katsayi * ders.kredi;
-        toplamKredi += ders.kredi;
-      }
-    }
-    return toplamKredi == 0 ? 0.0 : toplamPuan / toplamKredi;
   }
 }

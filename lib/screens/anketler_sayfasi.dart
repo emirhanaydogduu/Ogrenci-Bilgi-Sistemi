@@ -180,7 +180,7 @@ class AnketlerSayfasi extends StatelessWidget {
               ),
               color: anket.tamamlandiMi
                   ? (karanlikModMu
-                        ? const Color(0xFF0F172A).withOpacity(0.5)
+                        ? const Color(0xFF0F172A).withValues(alpha: 0.5)
                         : Colors.grey[200])
                   : Theme.of(context).cardColor,
               child: ListTile(

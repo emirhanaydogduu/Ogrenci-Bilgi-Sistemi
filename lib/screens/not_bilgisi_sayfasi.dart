@@ -16,12 +16,25 @@ class NotBilgisiSayfasi extends StatefulWidget {
 }
 
 class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
-  late Donem _seciliDonem;
+  Donem? _seciliDonem;
   @override
   void initState() {
     super.initState();
-    _seciliDonem = widget.tumDonemler.lastWhere(
-      (d) => d.aktifMi,
+    _seciliDonem = _varsayilanDonemiBul();
+  }
+
+  @override
+  void didUpdateWidget(covariant NotBilgisiSayfasi oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tumDonemler != widget.tumDonemler) {
+      _seciliDonem = _varsayilanDonemiBul();
+    }
+  }
+
+  Donem? _varsayilanDonemiBul() {
+    if (widget.tumDonemler.isEmpty) return null;
+    return widget.tumDonemler.lastWhere(
+      (donem) => donem.aktifMi,
       orElse: () => widget.tumDonemler.last,
     );
   }
@@ -29,6 +42,12 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
   @override
   Widget build(BuildContext context) {
     final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
+    final seciliDonem = _seciliDonem;
+    if (seciliDonem == null) {
+      return const Center(
+        child: Text('Bu öğrenciye ait not kaydı bulunamadı.'),
+      );
+    }
     return Scaffold(
       body: Column(
         children: [
@@ -76,11 +95,11 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                         decoration: BoxDecoration(
                           color: karanlikModMu
                               ? const Color(0xFF0F172A)
-                              : Colors.white.withOpacity(0.2),
+                              : Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: DropdownButton<Donem>(
-                          value: _seciliDonem,
+                          value: seciliDonem,
                           dropdownColor: karanlikModMu
                               ? const Color(0xFF0F172A)
                               : const Color(0xFF0284C7),
@@ -120,12 +139,12 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: _seciliDonem.donemOrtalamasi >= 2.0
+                    color: seciliDonem.donemOrtalamasi >= 2.0
                         ? const Color(0xFF065F46)
                         : const Color(0xFF7F1D1D),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: _seciliDonem.donemOrtalamasi >= 2.0
+                      color: seciliDonem.donemOrtalamasi >= 2.0
                           ? const Color(0xFF34D399)
                           : const Color(0xFFF87171),
                       width: 2,
@@ -143,7 +162,7 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _seciliDonem.donemOrtalamasi.toStringAsFixed(2),
+                        seciliDonem.donemOrtalamasi.toStringAsFixed(2),
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
@@ -159,9 +178,9 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: _seciliDonem.dersler.length,
+              itemCount: seciliDonem.dersler.length,
               itemBuilder: (context, index) {
-                final ders = _seciliDonem.dersler[index];
+                final ders = seciliDonem.dersler[index];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
@@ -191,8 +210,8 @@ class _NotBilgisiSayfasiDurumu extends State<NotBilgisiSayfasi> {
                               ),
                               decoration: BoxDecoration(
                                 color: ders.gectiMi
-                                    ? Colors.green.withOpacity(0.2)
-                                    : Colors.red.withOpacity(0.2),
+                                    ? Colors.green.withValues(alpha: 0.2)
+                                    : Colors.red.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(

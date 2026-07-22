@@ -96,8 +96,9 @@ class _TranskriptSenaryosuSayfasiDurumu
                             )
                             .toList(),
                     onChanged: (deger) {
-                      if (deger != null)
+                      if (deger != null) {
                         setState(() => beklenenNotlar[ders.ad] = deger);
+                      }
                     },
                   ),
                 ),
