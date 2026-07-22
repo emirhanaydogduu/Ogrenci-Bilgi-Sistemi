@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +7,8 @@ import 'models/donem.dart';
 import 'models/duyuru.dart';
 import 'models/secilebilir_ders.dart';
 import 'providers/obs_saglayici.dart';
+import 'screens/acilis_ekrani.dart';
+import 'screens/giris_ekrani.dart';
 
 // --- GLOBAL TEMA YÖNETİCİSİ ---
 final ValueNotifier<ThemeMode> temaYoneticisi = ValueNotifier(ThemeMode.dark);
@@ -54,237 +55,13 @@ class ObsUygulamasi extends StatelessWidget {
               secondary: Color(0xFF4ADE80),
             ),
           ),
+          routes: {
+            '/giris': (context) => const GirisEkrani(),
+            '/ana': (context) => const AnaEkran(),
+          },
           home: const AcilisEkrani(),
         );
       },
-    );
-  }
-}
-
-class AcilisEkrani extends StatefulWidget {
-  const AcilisEkrani({super.key});
-  @override
-  State<AcilisEkrani> createState() => _AcilisEkraniDurumu();
-}
-
-class _AcilisEkraniDurumu extends State<AcilisEkrani> {
-  @override
-  void initState() {
-    super.initState();
-    _oturumKontroluYap();
-  }
-
-  Future<void> _oturumKontroluYap() async {
-    final prefs = await SharedPreferences.getInstance();
-    final bool girisYapildiMi = prefs.getBool('oturumAcik') ?? false;
-    await Future.delayed(const Duration(seconds: 1));
-    if (!mounted) return;
-    if (girisYapildiMi) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const AnaEkran()),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const GirisEkrani()),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.school, size: 80, color: Color(0xFF38BDF8)),
-            SizedBox(height: 20),
-            CircularProgressIndicator(),
-            SizedBox(height: 20),
-            Text(
-              "Sistem Başlatılıyor...",
-              style: TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ============================================================================
-// 4. GİRİŞ EKRANI
-// ============================================================================
-
-class GirisEkrani extends StatefulWidget {
-  const GirisEkrani({super.key});
-  @override
-  State<GirisEkrani> createState() => _GirisEkraniDurumu();
-}
-
-class _GirisEkraniDurumu extends State<GirisEkrani> {
-  final _formAnahtari = GlobalKey<FormState>();
-  final _numaraKontrolcusu = TextEditingController(text: "20231024050");
-  final _sifreKontrolcusu = TextEditingController(text: "123456");
-  bool _sifreGizliMi = true;
-  String _hataMesaji = "";
-
-  Future<void> _girisYap() async {
-    if (_formAnahtari.currentState!.validate()) {
-      if (_numaraKontrolcusu.text == "20231024050" &&
-          _sifreKontrolcusu.text == "123456") {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool('oturumAcik', true);
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const AnaEkran()),
-        );
-      } else {
-        setState(() => _hataMesaji = "Hatalı öğrenci numarası veya şifre!");
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formAnahtari,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.school,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  "KAMPÜS OBS",
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "Öğrenci Bilgi Sistemi",
-                  style: TextStyle(
-                    color: karanlikModMu ? Colors.grey[400] : Colors.grey[600],
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 32),
-                if (_hataMesaji.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.redAccent),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Colors.redAccent,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _hataMesaji,
-                            style: const TextStyle(color: Colors.redAccent),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                TextFormField(
-                  controller: _numaraKontrolcusu,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: "Öğrenci Numarası",
-                    prefixIcon: const Icon(Icons.person_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                  ),
-                  validator: (deger) => deger == null || deger.isEmpty
-                      ? "Numaranızı girin"
-                      : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _sifreKontrolcusu,
-                  obscureText: _sifreGizliMi,
-                  decoration: InputDecoration(
-                    labelText: "Şifre",
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _sifreGizliMi ? Icons.visibility_off : Icons.visibility,
-                      ),
-                      onPressed: () =>
-                          setState(() => _sifreGizliMi = !_sifreGizliMi),
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                  ),
-                  validator: (deger) =>
-                      deger == null || deger.isEmpty ? "Şifrenizi girin" : null,
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _girisYap,
-                    child: const Text(
-                      "GİRİŞ YAP",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -313,10 +90,16 @@ class _AnaEkranDurumu extends State<AnaEkran> {
   Future<void> _cikisYap() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('oturumAcik');
+    await prefs.remove('ogrenciId');
+    await prefs.remove('ogrenciNo');
+    await prefs.remove('ogrenciAdSoyad');
+
     if (!mounted) return;
-    Navigator.pushReplacement(
+
+    Navigator.pushNamedAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const GirisEkrani()),
+      '/giris',
+      (route) => false,
     );
   }
 
