@@ -12,7 +12,7 @@ class GirisEkrani extends StatefulWidget {
 
 class _GirisEkraniDurumu extends State<GirisEkrani> {
   final _formAnahtari = GlobalKey<FormState>();
-  final _numaraKontrolcusu = TextEditingController(text: '20231024050');
+  final _numaraKontrolcusu = TextEditingController();
   final _sifreKontrolcusu = TextEditingController(text: '123456');
   final _authService = AuthService();
   final _oturumService = OturumService();
@@ -63,11 +63,7 @@ class _GirisEkraniDurumu extends State<GirisEkrani> {
 
     if (!mounted) return;
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/ana',
-      (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, '/ana', (route) => false);
   }
 
   @override

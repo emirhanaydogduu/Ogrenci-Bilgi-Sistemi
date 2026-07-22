@@ -1,102 +1,85 @@
 package com.kampus.obs;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 import java.util.*;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api/ogrenciler")
 @CrossOrigin(origins = "*")
 public class OgrenciController {
 
-    @Autowired
-    private NotRepository notRepository;
+    private final NotRepository notRepository;
+    private final OgrenciService ogrenciService;
 
-    // 1. GERÇEK VERİTABANINDAN ÇEKEN API
-    @GetMapping("/api/ogrenci/notlar")
-    public Map<String, Object> getOgrenciNotlari() {
-        Map<String, Object> response = new HashMap<>();
-        
-        // Veritabanından 20231024050 numaralı öğrencinin tüm notlarını çek
-        List<NotKaydi> veritabanindakiNotlar = notRepository.findByOgrenciNo("20231024050");
+    public OgrenciController(
+        NotRepository notRepository,
+        OgrenciService ogrenciService
+    ) {
+        this.notRepository = notRepository;
+        this.ogrenciService = ogrenciService;
+    }
 
-        Map<String, String> ogrenci = new HashMap<>();
-        ogrenci.put("ad", "Ahmet Yılmaz");
-        ogrenci.put("no", "20231024050");
-        response.put("ogrenci", ogrenci);
+    @GetMapping("/{ogrenciNo}/profil")
+    public OgrenciProfilCevabi profilGetir(
+        @PathVariable String ogrenciNo
+    ) {
+        return ogrenciService.profilGetir(ogrenciNo);
+    }
 
-        // Veritabanından gelen satırları Dönem/Ders formatına grupluyoruz
+    @GetMapping("/{ogrenciNo}/notlar")
+    public Map<String, Object> notlariGetir(
+        @PathVariable String ogrenciNo
+    ) {
+        OgrenciProfilCevabi profil = ogrenciService.profilGetir(ogrenciNo);
+        List<NotKaydi> notlar = notRepository.findByOgrenciNo(ogrenciNo);
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("ogrenci", Map.of(
+            "ad", profil.getAdSoyad(),
+            "no", profil.getOgrenciNo()
+        ));
+
         Map<String, List<Map<String, Object>>> donemHaritasi = new LinkedHashMap<>();
         Map<String, Boolean> donemAktiflik = new HashMap<>();
 
-        for (NotKaydi kayit : veritabanindakiNotlar) {
+        for (NotKaydi kayit : notlar) {
             String donem = kayit.getDonemAdi();
             donemHaritasi.putIfAbsent(donem, new ArrayList<>());
             donemAktiflik.put(donem, kayit.isAktifDonem());
 
-            Map<String, Object> ders = new HashMap<>();
+            Map<String, Object> ders = new LinkedHashMap<>();
             ders.put("kod", kayit.getDersKodu());
             ders.put("ad", kayit.getDersAdi());
             ders.put("kredi", kayit.getKredi());
             ders.put("vize", kayit.getVize());
             ders.put("finalNotu", kayit.getFinalNotu());
             ders.put("harfKesen", kayit.getHarfKesen());
-            
             donemHaritasi.get(donem).add(ders);
         }
 
-        List<Map<String, Object>> donemlerListesi = new ArrayList<>();
+        List<Map<String, Object>> donemler = new ArrayList<>();
         for (String donemAdi : donemHaritasi.keySet()) {
-            Map<String, Object> donemObj = new HashMap<>();
-            donemObj.put("ad", donemAdi);
-            donemObj.put("aktifMi", donemAktiflik.get(donemAdi));
-            donemObj.put("dersler", donemHaritasi.get(donemAdi));
-            donemlerListesi.add(donemObj);
+            Map<String, Object> donem = new LinkedHashMap<>();
+            donem.put("ad", donemAdi);
+            donem.put("aktifMi", donemAktiflik.get(donemAdi));
+            donem.put("dersler", donemHaritasi.get(donemAdi));
+            donemler.add(donem);
         }
 
-        response.put("donemler", donemlerListesi);
+        response.put("donemler", donemler);
         return response;
     }
 
-    // 2. VERİTABANINA GERÇEK VERİ EKLEME TETİKLEYİCİSİ
-    @GetMapping("/api/veritabani/doldur")
-    public String veritabaniniDoldur() {
-        if (notRepository.count() == 0) {
-            kayitEkle("20231024050", "1. Yarıyıl (Güz)", false, "CENG101", "Programlama Temelleri", 4, 90, 95, "AA");
-            kayitEkle("20231024050", "1. Yarıyıl (Güz)", false, "MATH101", "Matematik I", 4, 70, 80, "BB");
-            kayitEkle("20231024050", "4. Yarıyıl (Bahar)", true, "CENG202", "Mobil Programlama", 4, 85, 90, null);
-            kayitEkle("20231024050", "4. Yarıyıl (Bahar)", true, "CENG204", "Veritabanı Yönetimi", 4, 75, 85, null);
-            return "✅ Veritabanı başarıyla güncellendi.";
-        }
-        return "⚠️ Veritabanında zaten kayıtlar mevcut.";
-    }
-
-    private void kayitEkle(String no, String donem, boolean aktif, String kod, String ad, int kredi, double vize, double fin, String harf) {
-        NotKaydi kayit = new NotKaydi();
-        kayit.setOgrenciNo(no);
-        kayit.setDonemAdi(donem);
-        kayit.setAktifDonem(aktif);
-        kayit.setDersKodu(kod);
-        kayit.setDersAdi(ad);
-        kayit.setKredi(kredi);
-        kayit.setVize(vize);
-        kayit.setFinalNotu(fin);
-        kayit.setHarfKesen(harf);
-        notRepository.save(kayit);
-    }
-    // 3. YENİ DERS/NOT EKLEME API'Sİ (FLUTTER'DAN GELEN VERİYİ YAKALAR)
-    @PostMapping("/api/ogrenci/not-ekle")
-    public String yeniNotEkle(@RequestBody NotKaydi yeniNot) {
-        
-        // Güvenlik: Eğer Flutter'dan öğrenci numarası gelmezse, varsayılan Ahmet'in numarasını ata
-        if (yeniNot.getOgrenciNo() == null || yeniNot.getOgrenciNo().isEmpty()) {
-            yeniNot.setOgrenciNo("20231024050"); 
-        }
-        
-        // Gelen paketi doğrudan PostgreSQL kasasına kaydet
+    @PostMapping("/{ogrenciNo}/notlar")
+    public ResponseEntity<String> notEkle(
+        @PathVariable String ogrenciNo,
+        @RequestBody NotKaydi yeniNot
+    ) {
+        ogrenciService.profilGetir(ogrenciNo);
+        yeniNot.setId(null);
+        yeniNot.setOgrenciNo(ogrenciNo);
         notRepository.save(yeniNot);
-        
-        return "✅ Ders başarıyla veritabanına eklendi!";
+        return ResponseEntity.ok("Ders başarıyla veritabanına eklendi.");
     }
 }

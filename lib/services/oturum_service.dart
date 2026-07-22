@@ -30,6 +30,17 @@ class OturumService {
     }
   }
 
+
+  Future<String?> ogrenciNoGetir() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_ogrenciNoAnahtari);
+  }
+
+  Future<int?> ogrenciIdGetir() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_ogrenciIdAnahtari);
+  }
+
   Future<void> oturumuKapat() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_oturumAcikAnahtari);

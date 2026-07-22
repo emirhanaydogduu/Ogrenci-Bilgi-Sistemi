@@ -1,5 +1,6 @@
 package com.kampus.obs;
 
+import java.time.LocalDate;
 import jakarta.persistence.*;
 
 @Entity
@@ -23,72 +24,58 @@ public class Ogrenci {
     private String soyad;
 
     private String bolum;
-
     private String fakulte;
-
     private int sinif;
+    private String email;
+    private String telefon;
 
-    public Long getId() {
-        return id;
-    }
+    @Column(name = "tc_kimlik_no", unique = true)
+    private String tcKimlikNo;
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    @Column(name = "dogum_tarihi")
+    private LocalDate dogumTarihi;
 
-    public String getOgrenciNo() {
-        return ogrenciNo;
-    }
+    private String program;
 
-    public void setOgrenciNo(String ogrenciNo) {
-        this.ogrenciNo = ogrenciNo;
-    }
+    @Column(name = "kayit_yili")
+    private Integer kayitYili;
 
-    public String getSifre() {
-        return sifre;
-    }
+    @Column(name = "ogrenim_durumu")
+    private String ogrenimDurumu;
 
-    public void setSifre(String sifre) {
-        this.sifre = sifre;
-    }
+    @Column(name = "fotograf_url")
+    private String fotografUrl;
 
-    public String getAd() {
-        return ad;
-    }
-
-    public void setAd(String ad) {
-        this.ad = ad;
-    }
-
-    public String getSoyad() {
-        return soyad;
-    }
-
-    public void setSoyad(String soyad) {
-        this.soyad = soyad;
-    }
-
-    public String getBolum() {
-        return bolum;
-    }
-
-    public void setBolum(String bolum) {
-        this.bolum = bolum;
-    }
-
-    public String getFakulte() {
-        return fakulte;
-    }
-
-    public void setFakulte(String fakulte) {
-        this.fakulte = fakulte;
-    }
-
-    public int getSinif() {
-        return sinif;
-    }
-
-    public void setSinif(int sinif) {
-        this.sinif = sinif;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getOgrenciNo() { return ogrenciNo; }
+    public void setOgrenciNo(String ogrenciNo) { this.ogrenciNo = ogrenciNo; }
+    public String getSifre() { return sifre; }
+    public void setSifre(String sifre) { this.sifre = sifre; }
+    public String getAd() { return ad; }
+    public void setAd(String ad) { this.ad = ad; }
+    public String getSoyad() { return soyad; }
+    public void setSoyad(String soyad) { this.soyad = soyad; }
+    public String getBolum() { return bolum; }
+    public void setBolum(String bolum) { this.bolum = bolum; }
+    public String getFakulte() { return fakulte; }
+    public void setFakulte(String fakulte) { this.fakulte = fakulte; }
+    public int getSinif() { return sinif; }
+    public void setSinif(int sinif) { this.sinif = sinif; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getTelefon() { return telefon; }
+    public void setTelefon(String telefon) { this.telefon = telefon; }
+    public String getTcKimlikNo() { return tcKimlikNo; }
+    public void setTcKimlikNo(String tcKimlikNo) { this.tcKimlikNo = tcKimlikNo; }
+    public LocalDate getDogumTarihi() { return dogumTarihi; }
+    public void setDogumTarihi(LocalDate dogumTarihi) { this.dogumTarihi = dogumTarihi; }
+    public String getProgram() { return program; }
+    public void setProgram(String program) { this.program = program; }
+    public Integer getKayitYili() { return kayitYili; }
+    public void setKayitYili(Integer kayitYili) { this.kayitYili = kayitYili; }
+    public String getOgrenimDurumu() { return ogrenimDurumu; }
+    public void setOgrenimDurumu(String ogrenimDurumu) { this.ogrenimDurumu = ogrenimDurumu; }
+    public String getFotografUrl() { return fotografUrl; }
+    public void setFotografUrl(String fotografUrl) { this.fotografUrl = fotografUrl; }
 }

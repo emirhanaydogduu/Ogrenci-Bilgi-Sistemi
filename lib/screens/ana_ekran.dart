@@ -44,20 +44,46 @@ class _AnaEkranDurumu extends State<AnaEkran> {
 
     if (!mounted) return;
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/giris',
-      (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, '/giris', (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Consumer<ObsSaglayici>(
       builder: (context, saglayici, child) {
-        if (saglayici.yukleniyorMu || saglayici.tumDonemler.isEmpty) {
+        if (saglayici.yukleniyorMu) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (saglayici.hataMesaji != null) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 56),
+                    const SizedBox(height: 16),
+                    Text(saglayici.hataMesaji!, textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: saglayici.apiVerileriniCek,
+                      child: const Text('Tekrar Dene'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        final profil = saglayici.ogrenciProfil;
+        if (profil == null) {
+          return const Scaffold(
+            body: Center(child: Text('Öğrenci profili bulunamadı.')),
           );
         }
 
@@ -67,10 +93,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
         final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
 
         final List<Widget> sayfalar = [
-          OzlukBilgileriSayfasi(
-            ogrenciAd: saglayici.ogrenciAd,
-            ogrenciNo: saglayici.ogrenciNo,
-          ), // 0
+          OzlukBilgileriSayfasi(profil: profil), // 0
           const DanismanBilgileriSayfasi(), // 1
           const DersSecimiSayfasi(), // 2
           NotBilgisiSayfasi(
@@ -227,7 +250,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
                     ),
                   ),
                   accountEmail: Text(
-                    "No: ${saglayici.ogrenciNo}\nBilgisayar Mühendisliği",
+                    "No: ${saglayici.ogrenciNo}\n${profil.bolum}",
                     style: TextStyle(
                       color: karanlikModMu
                           ? const Color(0xFF38BDF8)

@@ -1,0 +1,18 @@
+package com.kampus.obs;
+
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class ApiHataYoneticisi {
+    @ExceptionHandler(OgrenciBulunamadiException.class)
+    public ResponseEntity<Map<String, String>> ogrenciBulunamadi(
+        OgrenciBulunamadiException hata
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(Map.of("mesaj", hata.getMessage()));
+    }
+}
