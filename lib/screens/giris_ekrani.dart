@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/giris_cevabi.dart';
 import '../services/auth_service.dart';
+import '../services/oturum_service.dart';
 
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
@@ -16,6 +15,7 @@ class _GirisEkraniDurumu extends State<GirisEkrani> {
   final _numaraKontrolcusu = TextEditingController(text: '20231024050');
   final _sifreKontrolcusu = TextEditingController(text: '123456');
   final _authService = AuthService();
+  final _oturumService = OturumService();
 
   bool _sifreGizliMi = true;
   bool _girisYapiliyorMu = false;
@@ -55,18 +55,11 @@ class _GirisEkraniDurumu extends State<GirisEkrani> {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('oturumAcik', true);
-
-    if (cevap.ogrenciId != null) {
-      await prefs.setInt('ogrenciId', cevap.ogrenciId!);
-    }
-    if (cevap.ogrenciNo != null) {
-      await prefs.setString('ogrenciNo', cevap.ogrenciNo!);
-    }
-    if (cevap.adSoyad != null) {
-      await prefs.setString('ogrenciAdSoyad', cevap.adSoyad!);
-    }
+    await _oturumService.oturumuKaydet(
+      ogrenciId: cevap.ogrenciId,
+      ogrenciNo: cevap.ogrenciNo,
+      adSoyad: cevap.adSoyad,
+    );
 
     if (!mounted) return;
 

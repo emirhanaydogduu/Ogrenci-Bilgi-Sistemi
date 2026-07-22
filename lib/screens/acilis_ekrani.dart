@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/oturum_service.dart';
 
 class AcilisEkrani extends StatefulWidget {
   const AcilisEkrani({super.key});
@@ -9,6 +10,8 @@ class AcilisEkrani extends StatefulWidget {
 }
 
 class _AcilisEkraniDurumu extends State<AcilisEkrani> {
+  final _oturumService = OturumService();
+
   @override
   void initState() {
     super.initState();
@@ -16,8 +19,7 @@ class _AcilisEkraniDurumu extends State<AcilisEkrani> {
   }
 
   Future<void> _oturumKontroluYap() async {
-    final prefs = await SharedPreferences.getInstance();
-    final girisYapildiMi = prefs.getBool('oturumAcik') ?? false;
+    final girisYapildiMi = await _oturumService.oturumAcikMi();
 
     await Future<void>.delayed(const Duration(seconds: 1));
     if (!mounted) return;
