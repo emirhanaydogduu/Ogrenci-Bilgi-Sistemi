@@ -1,70 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/secilebilir_ders.dart';
+import '../providers/obs_saglayici.dart';
 
-class DersSecimiSayfasi extends StatefulWidget {
-  final List<SecilebilirDers> acilanDersler;
-  final bool yukleniyor;
-  final String? hata;
-  final Future<void> Function() tekrarDene;
+class DersSecimiSayfasi extends StatelessWidget {
+  const DersSecimiSayfasi({super.key});
 
-  const DersSecimiSayfasi({
-    super.key,
-    required this.acilanDersler,
-    required this.yukleniyor,
-    required this.hata,
-    required this.tekrarDene,
-  });
+  static const int maksimumAkts = 30;
 
-  @override
-  State<DersSecimiSayfasi> createState() => _DersSecimiSayfasiDurumu();
-}
-
-class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
-  final int maksimumAkts = 30;
-
-  bool onayaGonderildiMi = false;
-  String danismanDurumu = 'Secim Bekleniyor';
-
-  int get secilenAkts {
-    return widget.acilanDersler
+  int _secilenAkts(List<SecilebilirDers> acilanDersler) {
+    return acilanDersler
         .where((ders) => ders.secildiMi)
         .fold(0, (toplam, ders) => toplam + ders.akts);
   }
 
-  void _danismanaGonder() {
-    if (secilenAkts == 0 || secilenAkts > maksimumAkts) {
+  Future<void> _dersSeciminiDegistir({
+    required BuildContext context,
+    required ObsSaglayici saglayici,
+    required SecilebilirDers ders,
+    required bool? yeniDeger,
+  }) async {
+    if (yeniDeger == null ||
+        saglayici.dersSecimiIslemdeMi ||
+        saglayici.dersSecimiKilitliMi) {
       return;
     }
 
-    setState(() {
-      onayaGonderildiMi = true;
-      danismanDurumu = 'Danisman Onayinda';
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ders seciminiz danisman onayina gonderildi.'),
-      ),
-    );
-  }
-
-  void _dersSeciminiDegistir(SecilebilirDers ders, bool? yeniDeger) {
-    if (onayaGonderildiMi) {
-      return;
-    }
-
-    final secilecekMi = yeniDeger ?? false;
+    final bool secilecekMi = yeniDeger;
 
     if (secilecekMi && !ders.secildiMi) {
-      final yeniToplamAkts = secilenAkts + ders.akts;
+      final int mevcutAkts = _secilenAkts(saglayici.acilanDersler);
+
+      final int yeniToplamAkts = mevcutAkts + ders.akts;
 
       if (yeniToplamAkts > maksimumAkts) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Bu dersi secerseniz '
-              '$maksimumAkts AKTS sinirini asarsiniz.',
+              'Bu dersi seçerseniz '
+              '$maksimumAkts AKTS sınırını aşarsınız.',
             ),
           ),
         );
@@ -73,92 +48,202 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
       }
     }
 
-    setState(() {
-      ders.secildiMi = secilecekMi;
-    });
+    try {
+      await saglayici.dersSeciminiDegistir(
+        ders: ders,
+        secilecekMi: secilecekMi,
+      );
+    } catch (hata) {
+      if (!context.mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hata.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  Future<void> _danismanaGonder({
+    required BuildContext context,
+    required ObsSaglayici saglayici,
+  }) async {
+    final int secilenAkts = _secilenAkts(saglayici.acilanDersler);
+
+    if (secilenAkts == 0 ||
+        secilenAkts > maksimumAkts ||
+        saglayici.dersSecimiIslemdeMi ||
+        saglayici.dersSecimiKilitliMi) {
+      return;
+    }
+
+    final bool? onaylandiMi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Danışmana gönder'),
+          content: Text(
+            'Seçtiğiniz dersler danışman '
+            'onayına gönderilecek.\n\n'
+            'Toplam: $secilenAkts AKTS\n\n'
+            'Gönderildikten sonra ders '
+            'seçimleri değiştirilemeyecek.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('İptal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Gönder'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (onaylandiMi != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      await saglayici.dersSecimleriniDanismanaGonder();
+
+      if (!context.mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ders seçimleriniz danışman '
+            'onayına gönderildi.',
+          ),
+        ),
+      );
+    } catch (hata) {
+      if (!context.mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hata.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.yukleniyor) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    return Consumer<ObsSaglayici>(
+      builder: (context, saglayici, child) {
+        if (saglayici.acilanDerslerYukleniyor &&
+            saglayici.acilanDersler.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-    if (widget.hata != null) {
-      return _hataGorunumu();
-    }
+        if (saglayici.acilanDerslerHatasi != null &&
+            saglayici.acilanDersler.isEmpty) {
+          return _hataGorunumu(context: context, saglayici: saglayici);
+        }
 
-    if (widget.acilanDersler.isEmpty) {
-      return _bosListeGorunumu();
-    }
+        if (saglayici.acilanDersler.isEmpty) {
+          return _bosListeGorunumu(context: context, saglayici: saglayici);
+        }
 
-    final int akts = secilenAkts;
-    final bool limitAsildi = akts > maksimumAkts;
+        final int akts = _secilenAkts(saglayici.acilanDersler);
 
-    final bool karanlikModMu = Theme.of(context).brightness == Brightness.dark;
+        final bool limitAsildi = akts > maksimumAkts;
 
-    return Column(
-      children: [
-        _ustBilgiAlani(
-          context: context,
-          akts: akts,
-          limitAsildi: limitAsildi,
-          karanlikModMu: karanlikModMu,
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: widget.tekrarDene,
-            child: ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: widget.acilanDersler.length,
-              itemBuilder: (context, index) {
-                final ders = widget.acilanDersler[index];
+        final bool karanlikModMu =
+            Theme.of(context).brightness == Brightness.dark;
 
-                return _dersKarti(
-                  context: context,
-                  ders: ders,
-                  karanlikModMu: karanlikModMu,
-                );
-              },
+        return Column(
+          children: [
+            if (saglayici.dersSecimiIslemdeMi)
+              const LinearProgressIndicator(minHeight: 3),
+            _ustBilgiAlani(
+              context: context,
+              saglayici: saglayici,
+              akts: akts,
+              limitAsildi: limitAsildi,
+              karanlikModMu: karanlikModMu,
             ),
-          ),
-        ),
-        if (!onayaGonderildiMi)
-          _onayaGonderButonu(
-            context: context,
-            akts: akts,
-            limitAsildi: limitAsildi,
-          ),
-      ],
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: saglayici.acilanDersleriYukle,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  itemCount: saglayici.acilanDersler.length,
+                  itemBuilder: (context, index) {
+                    final ders = saglayici.acilanDersler[index];
+
+                    return _dersKarti(
+                      context: context,
+                      saglayici: saglayici,
+                      ders: ders,
+                      karanlikModMu: karanlikModMu,
+                    );
+                  },
+                ),
+              ),
+            ),
+            if (saglayici.dersSecimiKilitliMi)
+              _kilitBilgisi(context: context, saglayici: saglayici)
+            else
+              _onayaGonderButonu(
+                context: context,
+                saglayici: saglayici,
+                akts: akts,
+                limitAsildi: limitAsildi,
+              ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _hataGorunumu() {
+  Widget _hataGorunumu({
+    required BuildContext context,
+    required ObsSaglayici saglayici,
+  }) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64),
+            const Icon(Icons.error_outline, size: 64, color: Colors.redAccent),
             const SizedBox(height: 16),
             const Text(
-              'Acilan dersler alinamadi.',
+              'Açılan dersler alınamadı.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
-              widget.hata ?? 'Bilinmeyen bir hata olustu.',
+              saglayici.acilanDerslerHatasi ?? 'Bilinmeyen bir hata oluştu.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
-              onPressed: () {
-                widget.tekrarDene();
-              },
+              onPressed: saglayici.acilanDerslerYukleniyor
+                  ? null
+                  : () {
+                      saglayici.acilanDersleriYukle();
+                    },
               icon: const Icon(Icons.refresh),
               label: const Text('Tekrar Dene'),
             ),
@@ -168,7 +253,10 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
     );
   }
 
-  Widget _bosListeGorunumu() {
+  Widget _bosListeGorunumu({
+    required BuildContext context,
+    required ObsSaglayici saglayici,
+  }) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -178,14 +266,15 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
             const Icon(Icons.menu_book_outlined, size: 64),
             const SizedBox(height: 16),
             const Text(
-              'Bu donem icin acilan ders bulunamadi.',
+              'Bu dönem için açılan '
+              'ders bulunamadı.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () {
-                widget.tekrarDene();
+                saglayici.acilanDersleriYukle();
               },
               icon: const Icon(Icons.refresh),
               label: const Text('Yenile'),
@@ -198,6 +287,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
 
   Widget _ustBilgiAlani({
     required BuildContext context,
+    required ObsSaglayici saglayici,
     required int akts,
     required bool limitAsildi,
     required bool karanlikModMu,
@@ -262,6 +352,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
               const SizedBox(width: 12),
               _danismanDurumuKutusu(
                 context: context,
+                durum: saglayici.dersSecimiDurumu,
                 karanlikModMu: karanlikModMu,
               ),
             ],
@@ -282,50 +373,89 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
 
   Widget _danismanDurumuKutusu({
     required BuildContext context,
+    required String durum,
     required bool karanlikModMu,
   }) {
-    final bool onaylandiMi = danismanDurumu.contains('Onaylandi');
+    final bool onaylandiMi = durum == 'Onaylandi';
+
+    final bool reddedildiMi = durum == 'Reddedildi';
+
+    final bool onayBekliyorMu = durum == 'Danisman Onayinda';
+
+    Color arkaPlanRengi;
+    Color kenarlikRengi;
+    Color yaziRengi;
+
+    if (onaylandiMi) {
+      arkaPlanRengi = const Color(0xFF065F46);
+      kenarlikRengi = const Color(0xFF34D399);
+      yaziRengi = Colors.white;
+    } else if (reddedildiMi) {
+      arkaPlanRengi = Colors.red.withValues(alpha: 0.2);
+      kenarlikRengi = Colors.redAccent;
+      yaziRengi = Colors.redAccent;
+    } else if (onayBekliyorMu) {
+      arkaPlanRengi = Colors.orange.withValues(alpha: 0.2);
+      kenarlikRengi = Colors.orangeAccent;
+      yaziRengi = Colors.orangeAccent;
+    } else {
+      arkaPlanRengi = karanlikModMu
+          ? const Color(0xFF0F172A)
+          : Colors.grey[100]!;
+
+      kenarlikRengi = Theme.of(context).colorScheme.primary;
+
+      yaziRengi = Theme.of(context).colorScheme.primary;
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      constraints: const BoxConstraints(maxWidth: 145),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: onaylandiMi
-            ? const Color(0xFF065F46)
-            : onayaGonderildiMi
-            ? Colors.orange.withValues(alpha: 0.2)
-            : karanlikModMu
-            ? const Color(0xFF0F172A)
-            : Colors.grey[100],
+        color: arkaPlanRengi,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: onaylandiMi
-              ? const Color(0xFF34D399)
-              : onayaGonderildiMi
-              ? Colors.orangeAccent
-              : Theme.of(context).colorScheme.primary,
-        ),
+        border: Border.all(color: kenarlikRengi),
       ),
       child: Text(
-        danismanDurumu,
+        _durumMetniniDuzenle(durum),
         textAlign: TextAlign.center,
         style: TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 12,
-          color: onaylandiMi
-              ? Colors.white
-              : onayaGonderildiMi
-              ? Colors.orangeAccent
-              : Theme.of(context).colorScheme.primary,
+          color: yaziRengi,
         ),
       ),
     );
   }
 
+  String _durumMetniniDuzenle(String durum) {
+    switch (durum) {
+      case 'Danisman Onayinda':
+        return 'Danışman Onayında';
+
+      case 'Onaylandi':
+        return 'Onaylandı';
+
+      case 'Reddedildi':
+        return 'Reddedildi';
+
+      case 'Taslak':
+        return 'Taslak';
+
+      default:
+        return 'Seçim Bekleniyor';
+    }
+  }
+
   Widget _dersKarti({
     required BuildContext context,
+    required ObsSaglayici saglayici,
     required SecilebilirDers ders,
     required bool karanlikModMu,
   }) {
+    final bool etkilesimAcik =
+        !saglayici.dersSecimiKilitliMi && !saglayici.dersSecimiIslemdeMi;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
@@ -349,11 +479,18 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
             ? Colors.orangeAccent
             : Theme.of(context).colorScheme.primary,
         checkColor: karanlikModMu ? const Color(0xFF0F172A) : Colors.white,
-        enabled: !onayaGonderildiMi,
+        enabled: etkilesimAcik,
         value: ders.secildiMi,
-        onChanged: (deger) {
-          _dersSeciminiDegistir(ders, deger);
-        },
+        onChanged: etkilesimAcik
+            ? (deger) {
+                _dersSeciminiDegistir(
+                  context: context,
+                  saglayici: saglayici,
+                  ders: ders,
+                  yeniDeger: deger,
+                );
+              }
+            : null,
         title: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -378,7 +515,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                ders.zorunluMu ? 'Zorunlu' : 'Secmeli',
+                ders.zorunluMu ? 'Zorunlu' : 'Seçmeli',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -396,7 +533,7 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Ogretim elemani: '
+                'Öğretim elemanı: '
                 '${ders.ogretimElemani}',
                 style: const TextStyle(color: Colors.grey, fontSize: 12),
               ),
@@ -417,10 +554,12 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
 
   Widget _onayaGonderButonu({
     required BuildContext context,
+    required ObsSaglayici saglayici,
     required int akts,
     required bool limitAsildi,
   }) {
-    final bool butonPasif = limitAsildi || akts == 0;
+    final bool butonPasif =
+        limitAsildi || akts == 0 || saglayici.dersSecimiIslemdeMi;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -439,17 +578,62 @@ class _DersSecimiSayfasiDurumu extends State<DersSecimiSayfasi> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: butonPasif ? null : _danismanaGonder,
-            icon: const Icon(Icons.send, color: Colors.white),
-            label: const Text(
-              'DANISMAN ONAYINA GONDER',
-              style: TextStyle(
+            onPressed: butonPasif
+                ? null
+                : () {
+                    _danismanaGonder(context: context, saglayici: saglayici);
+                  },
+            icon: saglayici.dersSecimiIslemdeMi
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.send, color: Colors.white),
+            label: Text(
+              saglayici.dersSecimiIslemdeMi
+                  ? 'İŞLEM YAPILIYOR'
+                  : 'DANIŞMAN ONAYINA GÖNDER',
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _kilitBilgisi({
+    required BuildContext context,
+    required ObsSaglayici saglayici,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      color: Theme.of(context).cardColor,
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            const Icon(Icons.lock_outline, color: Colors.orangeAccent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                saglayici.dersSecimiDurumu == 'Reddedildi'
+                    ? 'Ders seçimleriniz '
+                          'danışman tarafından reddedildi.'
+                    : 'Ders seçimleriniz danışman '
+                          'onayına gönderildi ve kilitlendi.',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -97,12 +97,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
           saglayici.danisman == null
               ? const Center(child: Text('Danışman bilgisi bulunamadı.'))
               : DanismanBilgileriSayfasi(danisman: saglayici.danisman!), // 1
-          DersSecimiSayfasi(
-            acilanDersler: saglayici.acilanDersler,
-            yukleniyor: saglayici.acilanDerslerYukleniyor,
-            hata: saglayici.acilanDerslerHatasi,
-            tekrarDene: saglayici.acilanDersleriYukle,
-          ),
+          const DersSecimiSayfasi(),
           NotBilgisiSayfasi(
             tumDonemler: saglayici.tumDonemler,
             ogrenciAd: saglayici.ogrenciAd,
