@@ -91,6 +91,7 @@ class _AnaEkranDurumu extends State<AnaEkran> {
             .where((d) => !d.okunduMu)
             .length;
         final karanlikModMu = Theme.of(context).brightness == Brightness.dark;
+        final aktifDonem = saglayici.aktifDonem;
 
         final List<Widget> sayfalar = [
           OzlukBilgileriSayfasi(profil: profil), // 0
@@ -108,10 +109,16 @@ class _AnaEkranDurumu extends State<AnaEkran> {
             genelNotOrtalamasi: saglayici.genelNotOrtalamasi,
             toplamKredi: saglayici.toplamKredi,
           ), // 4
-          TranskriptSenaryosuSayfasi(
-            aktifDonem: saglayici.tumDonemler.lastWhere((d) => d.aktifMi),
-          ), // 5
-          MufredatDurumSayfasi(tumDonemler: saglayici.tumDonemler), // 6
+          aktifDonem == null
+              ? const Center(
+                  child: Text('Aktif dönem bulunmadığı için senaryo hesaplanamıyor.'),
+                )
+              : TranskriptSenaryosuSayfasi(
+                  aktifDonem: aktifDonem,
+                  mevcutGno: saglayici.tamamlanmisDonemlerGno,
+                  tamamlananKredi: saglayici.tamamlananKredi,
+                ), // 5
+          const MufredatDurumSayfasi(), // 6
           DevamsizlikSayfasi(devamsizliklar: saglayici.devamsizliklar), // 7
           const MezuniyetIlerlemeSayfasi(), // 8
           const AnketlerSayfasi(), // 9

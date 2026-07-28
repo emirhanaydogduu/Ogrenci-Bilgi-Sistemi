@@ -3,7 +3,15 @@ import '../models/donem.dart';
 
 class TranskriptSenaryosuSayfasi extends StatefulWidget {
   final Donem aktifDonem;
-  const TranskriptSenaryosuSayfasi({super.key, required this.aktifDonem});
+  final double mevcutGno;
+  final int tamamlananKredi;
+
+  const TranskriptSenaryosuSayfasi({
+    super.key,
+    required this.aktifDonem,
+    required this.mevcutGno,
+    required this.tamamlananKredi,
+  });
   @override
   State<TranskriptSenaryosuSayfasi> createState() =>
       _TranskriptSenaryosuSayfasiDurumu();
@@ -12,21 +20,20 @@ class TranskriptSenaryosuSayfasi extends StatefulWidget {
 class _TranskriptSenaryosuSayfasiDurumu
     extends State<TranskriptSenaryosuSayfasi> {
   Map<String, String> beklenenNotlar = {};
-  final double mevcutGNO = 2.85;
-  final int tamamlananKredi = 60;
+
   @override
   void initState() {
     super.initState();
     for (var ders in widget.aktifDonem.dersler) {
-      beklenenNotlar[ders.ad] = ders.harfNotu == '-' ? 'CC' : ders.harfNotu;
+      beklenenNotlar[ders.kod] = ders.harfNotu == '-' ? 'CC' : ders.harfNotu;
     }
   }
 
   double get yeniGNOHesapla {
-    double toplamPuan = mevcutGNO * tamamlananKredi;
-    int toplamYeniKredi = tamamlananKredi;
+    double toplamPuan = widget.mevcutGno * widget.tamamlananKredi;
+    int toplamYeniKredi = widget.tamamlananKredi;
     for (var ders in widget.aktifDonem.dersler) {
-      double katsayi = _katsayiGetir(beklenenNotlar[ders.ad]!);
+      double katsayi = _katsayiGetir(beklenenNotlar[ders.kod]!);
       toplamPuan += katsayi * ders.kredi;
       toplamYeniKredi += ders.kredi;
     }
@@ -59,15 +66,34 @@ class _TranskriptSenaryosuSayfasiDurumu
   @override
   Widget build(BuildContext context) {
     double yeniGNO = yeniGNOHesapla;
-    double fark = yeniGNO - mevcutGNO;
+    double fark = yeniGNO - widget.mevcutGno;
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.all(20),
           color: Theme.of(context).cardColor,
-          child: const Text(
-            "AGNO Senaryo Hesaplayıcısı (Aktif Dönem)",
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          child: Column(
+            children: [
+              const Text(
+                "AGNO Senaryo Hesaplayıcısı (Aktif Dönem)",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                "Mevcut AGNO: ${widget.mevcutGno.toStringAsFixed(2)} • "
+                "Tamamlanan kredi: ${widget.tamamlananKredi}",
+                style: const TextStyle(color: Colors.grey),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                "Tahmini AGNO: ${yeniGNO.toStringAsFixed(2)} "
+                "(${fark >= 0 ? '+' : ''}${fark.toStringAsFixed(2)})",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: fark >= 0 ? Colors.green : Colors.redAccent,
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -87,7 +113,7 @@ class _TranskriptSenaryosuSayfasiDurumu
                     ),
                   ),
                   trailing: DropdownButton<String>(
-                    value: beklenenNotlar[ders.ad],
+                    value: beklenenNotlar[ders.kod],
                     dropdownColor: Theme.of(context).cardColor,
                     items:
                         ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF']
@@ -97,7 +123,7 @@ class _TranskriptSenaryosuSayfasiDurumu
                             .toList(),
                     onChanged: (deger) {
                       if (deger != null) {
-                        setState(() => beklenenNotlar[ders.ad] = deger);
+                        setState(() => beklenenNotlar[ders.kod] = deger);
                       }
                     },
                   ),

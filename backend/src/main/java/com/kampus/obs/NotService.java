@@ -3,6 +3,7 @@ package com.kampus.obs;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,8 +48,49 @@ public class NotService {
     @Transactional
     public NotKaydi notEkle(String ogrenciNo, NotKaydi yeniNot) {
         ogrenciService.profilGetir(ogrenciNo);
+
+        if (yeniNot == null) {
+            throw new IllegalArgumentException("Not bilgisi boş olamaz.");
+        }
+
+        String dersKodu = yeniNot.getDersKodu();
+        DersKatalogu.DersTanimi dersTanimi = DersKatalogu
+            .dersBul(dersKodu)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Müfredatta bulunmayan ders kodu: " + dersKodu
+            ));
+
+        notAraliginiKontrolEt(yeniNot.getVize(), "Vize");
+        notAraliginiKontrolEt(yeniNot.getFinalNotu(), "Final");
+
+        if (yeniNot.getDonemAdi() == null
+                || yeniNot.getDonemAdi().isBlank()) {
+            yeniNot.setDonemAdi(
+                DersKatalogu.donemAdi(dersTanimi.yariyil())
+            );
+        }
+
         yeniNot.setId(null);
-        yeniNot.setOgrenciNo(ogrenciNo);
+        yeniNot.setOgrenciNo(ogrenciNo.trim());
+        yeniNot.setDersKodu(dersTanimi.dersKodu());
+        yeniNot.setDersAdi(dersTanimi.dersAdi());
+        yeniNot.setKredi(dersTanimi.kredi());
+
+        if (yeniNot.getHarfKesen() != null
+                && !yeniNot.getHarfKesen().isBlank()) {
+            yeniNot.setHarfKesen(
+                yeniNot.getHarfKesen().trim().toUpperCase(Locale.ROOT)
+            );
+        }
+
         return notRepository.save(yeniNot);
+    }
+
+    private void notAraliginiKontrolEt(double not, String alanAdi) {
+        if (not < 0 || not > 100) {
+            throw new IllegalArgumentException(
+                alanAdi + " notu 0 ile 100 arasında olmalıdır."
+            );
+        }
     }
 }

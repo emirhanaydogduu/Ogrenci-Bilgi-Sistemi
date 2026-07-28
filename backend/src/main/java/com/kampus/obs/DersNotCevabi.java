@@ -22,7 +22,13 @@ public class DersNotCevabi {
         this.ortalama = ortalamaHesapla(vize, finalNotu);
         this.harfNotu = harfNotuHesapla(kayit.getHarfKesen(), ortalama, vize, finalNotu);
         this.katsayi = katsayiHesapla(harfNotu);
-        this.gectiMi = !harfNotu.equals("FF") && !harfNotu.equals("FD") && !harfNotu.equals("-");
+        this.gectiMi = harfNotu.equals("AA")
+            || harfNotu.equals("BA")
+            || harfNotu.equals("BB")
+            || harfNotu.equals("CB")
+            || harfNotu.equals("CC")
+            || harfNotu.equals("DC")
+            || harfNotu.equals("DD");
     }
 
     private static double ortalamaHesapla(double vize, double finalNotu) {

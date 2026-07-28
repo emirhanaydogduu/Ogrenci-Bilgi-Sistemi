@@ -11,8 +11,15 @@ public class NotlarCevabi {
     public NotlarCevabi(OgrenciProfilCevabi profil, List<DonemNotCevabi> donemler) {
         this.ogrenci = new OgrenciOzet(profil.getAdSoyad(), profil.getOgrenciNo());
         this.donemler = donemler;
-        this.toplamKredi = donemler.stream().mapToInt(DonemNotCevabi::getToplamKredi).sum();
+        // Genel ortalama ve tamamlanan kredi yalnızca kapanmış dönemlerden
+        // hesaplanır. Aktif dönem, transkriptte görünür fakat AGNO'ya dönem
+        // tamamlanmadan eklenmez.
+        this.toplamKredi = donemler.stream()
+            .filter(donem -> !donem.isAktifMi())
+            .mapToInt(DonemNotCevabi::getToplamKredi)
+            .sum();
         double toplamPuan = donemler.stream()
+            .filter(donem -> !donem.isAktifMi())
             .flatMap(d -> d.getDersler().stream())
             .filter(d -> !d.getHarfNotu().equals("-"))
             .mapToDouble(d -> d.getKatsayi() * d.getKredi())
