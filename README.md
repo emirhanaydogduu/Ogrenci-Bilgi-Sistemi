@@ -1,17 +1,86 @@
-# flutter_application_1
 
-A new Flutter project.
+# Kampüs OBS
 
-## Getting Started
+Flutter, Spring Boot ve PostgreSQL kullanılarak geliştirilen mobil öğrenci bilgi sistemi uygulamasıdır.
 
-This project is a starting point for a Flutter application.
+Projenin amacı; öğrencilerin not, müfredat, transkript, devamsızlık, sınav ve ders programı gibi akademik bilgilerine mobil uygulama üzerinden erişebilmesini sağlamaktır.
 
-A few resources to get you started if this is your first Flutter project:
+> Proje geliştirme aşamasındadır.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+---
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Kullanılan Teknolojiler
+
+### Mobil Uygulama
+
+- Flutter
+- Dart
+- Provider
+- HTTP
+- Shared Preferences
+- Material Design
+
+### Backend
+
+- Java
+- Spring Boot
+- Spring Web
+- Spring Data JPA
+- Hibernate
+- Maven
+
+### Veritabanı
+
+- PostgreSQL
+
+---
+
+## Özellikler
+
+- Öğrenci giriş ekranı
+- Öğrenci profil bilgileri
+- Dönem bazlı not listesi
+- Dönem ortalaması hesaplama
+- Genel not ortalaması hesaplama
+- Müfredat görüntüleme
+- Transkript görüntüleme
+- Devamsızlık bilgileri
+- Sınav takvimi
+- Haftalık ders programı
+- Akademik takvim
+- Duyurular
+- Ders değerlendirme anketleri
+- Belge talepleri
+- Staj başvuruları
+- Kampüs kartı bilgileri
+- Harç bilgileri
+- Mezuniyet ilerleme durumu
+- Açık ve koyu tema desteği
+
+---
+
+## Veritabanı Yapısı
+
+Projede ders bilgileri tek bir `dersler` tablosunda tutulmaktadır.
+
+Not, müfredat, sınav, devamsızlık ve ders programı kayıtları derslerle `ders_id` üzerinden ilişkilendirilmiştir.
+
+Bu yapı sayesinde ders adı, ders kodu, kredi ve AKTS bilgilerinin farklı ekranlarda birbiriyle çelişmesi engellenmiştir.
+
+Başlıca tablolar:
+
+```text
+dersler
+ogrenciler
+notlar
+mufredat_dersleri
+sinavlar
+devamsizliklar
+ders_programi
+acilan_dersler
+duyurular
+anketler
+akademik_takvim
+staj_basvurulari
+belge_talepleri
+kampus_kartlari
