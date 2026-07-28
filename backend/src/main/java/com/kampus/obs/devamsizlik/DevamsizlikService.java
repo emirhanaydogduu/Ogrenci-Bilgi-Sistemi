@@ -24,7 +24,7 @@ public class DevamsizlikService {
         ogrenciService.profilGetir(ogrenciNo);
 
         return devamsizlikRepository
-            .findByOgrenciNoOrderByDersKoduAsc(ogrenciNo)
+            .findByOgrenciNoOrderByDers_KodAsc(ogrenciNo)
             .stream()
             .map(DevamsizlikCevabi::new)
             .toList();

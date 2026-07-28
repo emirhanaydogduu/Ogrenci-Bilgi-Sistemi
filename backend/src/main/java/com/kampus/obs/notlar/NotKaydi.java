@@ -1,26 +1,50 @@
 package com.kampus.obs.notlar;
 
-import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.kampus.obs.ders.Ders;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 
 @Entity
-@Table(name = "notlar") // PostgreSQL'de oluşturulacak tablonun adı!
+@Table(name = "notlar")
 public class NotKaydi {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "ogrenci_no", nullable = false)
     private String ogrenciNo;
+
+    @Column(name = "donem_adi", nullable = false)
     private String donemAdi;
+
+    @Column(name = "aktif_donem", nullable = false)
     private boolean aktifDonem;
-    private String dersKodu;
-    private String dersAdi;
-    private int kredi;
+
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "ders_id")
+    private Ders ders;
+
+    @Transient
+    private String istekDersKodu;
+
     private double vize;
+
+    @Column(name = "final_notu")
     private double finalNotu;
+
+    @Column(name = "harf_kesen")
     private String harfKesen;
 
-    // --- GETTER VE SETTER METOTLARI ---
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -33,14 +57,33 @@ public class NotKaydi {
     public boolean isAktifDonem() { return aktifDonem; }
     public void setAktifDonem(boolean aktifDonem) { this.aktifDonem = aktifDonem; }
 
-    public String getDersKodu() { return dersKodu; }
-    public void setDersKodu(String dersKodu) { this.dersKodu = dersKodu; }
+    @JsonIgnore
+    public Ders getDers() { return ders; }
+    public void setDers(Ders ders) { this.ders = ders; }
 
-    public String getDersAdi() { return dersAdi; }
-    public void setDersAdi(String dersAdi) { this.dersAdi = dersAdi; }
+    public String getDersKodu() {
+        return ders == null ? istekDersKodu : ders.getKod();
+    }
 
-    public int getKredi() { return kredi; }
-    public void setKredi(int kredi) { this.kredi = kredi; }
+    public void setDersKodu(String dersKodu) {
+        this.istekDersKodu = dersKodu;
+    }
+
+    public String getDersAdi() {
+        return ders == null ? null : ders.getAd();
+    }
+
+    public void setDersAdi(String dersAdi) {
+        // Geriye dönük JSON uyumluluğu için kabul edilir; gerçek değer dersler tablosundan gelir.
+    }
+
+    public int getKredi() {
+        return ders == null || ders.getKredi() == null ? 0 : ders.getKredi();
+    }
+
+    public void setKredi(int kredi) {
+        // Geriye dönük JSON uyumluluğu için kabul edilir; gerçek değer dersler tablosundan gelir.
+    }
 
     public double getVize() { return vize; }
     public void setVize(double vize) { this.vize = vize; }

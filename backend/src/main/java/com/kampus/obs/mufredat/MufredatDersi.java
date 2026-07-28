@@ -1,10 +1,15 @@
 package com.kampus.obs.mufredat;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.kampus.obs.ders.Ders;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -12,12 +17,8 @@ import jakarta.persistence.UniqueConstraint;
 @Table(
         name = "mufredat_dersleri",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_mufredat_bolum_yil_ders",
-                columnNames = {
-                        "bolum",
-                        "mufredat_yili",
-                        "ders_kodu"
-                }
+                name = "uk_mufredat_bolum_yil_ders_id",
+                columnNames = {"bolum", "mufredat_yili", "ders_id"}
         )
 )
 public class MufredatDersi {
@@ -35,17 +36,9 @@ public class MufredatDersi {
     @Column(nullable = false)
     private Integer yariyil;
 
-    @Column(name = "ders_kodu", nullable = false)
-    private String dersKodu;
-
-    @Column(name = "ders_adi", nullable = false)
-    private String dersAdi;
-
-    @Column(nullable = false)
-    private Integer kredi;
-
-    @Column(nullable = false)
-    private Integer akts;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "ders_id")
+    private Ders ders;
 
     @Column(name = "zorunlu_mu", nullable = false)
     private Boolean zorunluMu;
@@ -53,108 +46,26 @@ public class MufredatDersi {
     @Column(name = "secmeli_grup")
     private String secmeliGrup;
 
-    public MufredatDersi() {
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getBolum() { return bolum; }
+    public void setBolum(String bolum) { this.bolum = bolum; }
+    public Integer getMufredatYili() { return mufredatYili; }
+    public void setMufredatYili(Integer mufredatYili) { this.mufredatYili = mufredatYili; }
+    public Integer getYariyil() { return yariyil; }
+    public void setYariyil(Integer yariyil) { this.yariyil = yariyil; }
 
-    public MufredatDersi(
-            String bolum,
-            Integer mufredatYili,
-            Integer yariyil,
-            String dersKodu,
-            String dersAdi,
-            Integer kredi,
-            Integer akts,
-            Boolean zorunluMu,
-            String secmeliGrup
-    ) {
-        this.bolum = bolum;
-        this.mufredatYili = mufredatYili;
-        this.yariyil = yariyil;
-        this.dersKodu = dersKodu;
-        this.dersAdi = dersAdi;
-        this.kredi = kredi;
-        this.akts = akts;
-        this.zorunluMu = zorunluMu;
-        this.secmeliGrup = secmeliGrup;
-    }
+    @JsonIgnore
+    public Ders getDers() { return ders; }
+    public void setDers(Ders ders) { this.ders = ders; }
 
-    public Long getId() {
-        return id;
-    }
+    public String getDersKodu() { return ders == null ? null : ders.getKod(); }
+    public String getDersAdi() { return ders == null ? null : ders.getAd(); }
+    public Integer getKredi() { return ders == null ? 0 : ders.getKredi(); }
+    public Integer getAkts() { return ders == null ? 0 : ders.getAkts(); }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getBolum() {
-        return bolum;
-    }
-
-    public void setBolum(String bolum) {
-        this.bolum = bolum;
-    }
-
-    public Integer getMufredatYili() {
-        return mufredatYili;
-    }
-
-    public void setMufredatYili(Integer mufredatYili) {
-        this.mufredatYili = mufredatYili;
-    }
-
-    public Integer getYariyil() {
-        return yariyil;
-    }
-
-    public void setYariyil(Integer yariyil) {
-        this.yariyil = yariyil;
-    }
-
-    public String getDersKodu() {
-        return dersKodu;
-    }
-
-    public void setDersKodu(String dersKodu) {
-        this.dersKodu = dersKodu;
-    }
-
-    public String getDersAdi() {
-        return dersAdi;
-    }
-
-    public void setDersAdi(String dersAdi) {
-        this.dersAdi = dersAdi;
-    }
-
-    public Integer getKredi() {
-        return kredi;
-    }
-
-    public void setKredi(Integer kredi) {
-        this.kredi = kredi;
-    }
-
-    public Integer getAkts() {
-        return akts;
-    }
-
-    public void setAkts(Integer akts) {
-        this.akts = akts;
-    }
-
-    public Boolean getZorunluMu() {
-        return zorunluMu;
-    }
-
-    public void setZorunluMu(Boolean zorunluMu) {
-        this.zorunluMu = zorunluMu;
-    }
-
-    public String getSecmeliGrup() {
-        return secmeliGrup;
-    }
-
-    public void setSecmeliGrup(String secmeliGrup) {
-        this.secmeliGrup = secmeliGrup;
-    }
+    public Boolean getZorunluMu() { return zorunluMu; }
+    public void setZorunluMu(Boolean zorunluMu) { this.zorunluMu = zorunluMu; }
+    public String getSecmeliGrup() { return secmeliGrup; }
+    public void setSecmeliGrup(String secmeliGrup) { this.secmeliGrup = secmeliGrup; }
 }

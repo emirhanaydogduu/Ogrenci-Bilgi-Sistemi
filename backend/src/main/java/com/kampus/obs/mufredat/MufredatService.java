@@ -50,7 +50,7 @@ public class MufredatService {
                 mufredatDersleriniBul(ogrenci);
 
         List<NotKaydi> notlar = notRepository
-                .findByOgrenciNoOrderByDonemAdiAscDersKoduAsc(
+                .findByOgrenciNoOrderByDonemAdiAscDers_KodAsc(
                         ogrenci.getOgrenciNo()
                 );
 
@@ -106,7 +106,7 @@ public class MufredatService {
         if (kayitYili != null) {
             List<MufredatDersi> kayitYiliMufredati =
                     mufredatDersiRepository
-                            .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDersKoduAsc(
+                            .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDers_KodAsc(
                                     bolum,
                                     kayitYili
                             );
@@ -125,7 +125,7 @@ public class MufredatService {
         if (bolumunEnYeniDersi.isPresent()) {
             MufredatDersi bulunan = bolumunEnYeniDersi.get();
             return mufredatDersiRepository
-                    .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDersKoduAsc(
+                    .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDers_KodAsc(
                             bulunan.getBolum(),
                             bulunan.getMufredatYili()
                     );
@@ -138,7 +138,7 @@ public class MufredatService {
         if (sistemdekiEnYeniDers.isPresent()) {
             MufredatDersi bulunan = sistemdekiEnYeniDers.get();
             return mufredatDersiRepository
-                    .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDersKoduAsc(
+                    .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDers_KodAsc(
                             bulunan.getBolum(),
                             bulunan.getMufredatYili()
                     );

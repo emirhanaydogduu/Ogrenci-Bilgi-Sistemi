@@ -1,71 +1,60 @@
 package com.kampus.obs.mufredat;
 
 import com.kampus.obs.common.DersKatalogu;
+import com.kampus.obs.ders.Ders;
+import com.kampus.obs.ders.DersRepository;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(2)
 public class MufredatVeriBaslaticisi implements ApplicationRunner {
 
-    private final MufredatDersiRepository repository;
+    private final MufredatDersiRepository mufredatRepository;
+    private final DersRepository dersRepository;
 
-    public MufredatVeriBaslaticisi(MufredatDersiRepository repository) {
-        this.repository = repository;
+    public MufredatVeriBaslaticisi(
+            MufredatDersiRepository mufredatRepository,
+            DersRepository dersRepository
+    ) {
+        this.mufredatRepository = mufredatRepository;
+        this.dersRepository = dersRepository;
     }
 
-    /**
-     * Sadece tablo boşken ekleme yapmak yerine her açılışta upsert uygular.
-     * Böylece eski veritabanındaki yanlış ders adı/kredi değerleri de düzelir.
-     */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        List<MufredatDersi> mevcutDersler = repository
-                .findByBolumIgnoreCaseAndMufredatYiliOrderByYariyilAscDersKoduAsc(
-                        DersKatalogu.BOLUM,
-                        DersKatalogu.MUFREDAT_YILI
-                );
-
-        Map<String, MufredatDersi> mevcutDerslerKodaGore =
-                new LinkedHashMap<>();
-        for (MufredatDersi ders : mevcutDersler) {
-            mevcutDerslerKodaGore.put(
-                    DersKatalogu.normalizeEt(ders.getDersKodu()),
-                    ders
-            );
-        }
-
         List<MufredatDersi> kaydedilecekler = new ArrayList<>();
+
         for (DersKatalogu.DersTanimi tanim : DersKatalogu.tumDersler()) {
-            MufredatDersi ders = mevcutDerslerKodaGore.get(
-                    DersKatalogu.normalizeEt(tanim.dersKodu())
-            );
+            Ders ders = dersRepository.findByKodIgnoreCase(tanim.dersKodu())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Dersler tablosunda katalog dersi bulunamadı: "
+                                    + tanim.dersKodu()
+                    ));
 
-            if (ders == null) {
-                ders = new MufredatDersi();
-            }
+            MufredatDersi mufredatDersi = mufredatRepository
+                    .findByBolumIgnoreCaseAndMufredatYiliAndDers_Id(
+                            DersKatalogu.BOLUM,
+                            DersKatalogu.MUFREDAT_YILI,
+                            ders.getId()
+                    )
+                    .orElseGet(MufredatDersi::new);
 
-            ders.setBolum(DersKatalogu.BOLUM);
-            ders.setMufredatYili(DersKatalogu.MUFREDAT_YILI);
-            ders.setYariyil(tanim.yariyil());
-            ders.setDersKodu(tanim.dersKodu());
-            ders.setDersAdi(tanim.dersAdi());
-            ders.setKredi(tanim.kredi());
-            ders.setAkts(tanim.akts());
-            ders.setZorunluMu(tanim.zorunluMu());
-            ders.setSecmeliGrup(tanim.secmeliGrup());
-            kaydedilecekler.add(ders);
+            mufredatDersi.setBolum(DersKatalogu.BOLUM);
+            mufredatDersi.setMufredatYili(DersKatalogu.MUFREDAT_YILI);
+            mufredatDersi.setYariyil(tanim.yariyil());
+            mufredatDersi.setDers(ders);
+            mufredatDersi.setZorunluMu(tanim.zorunluMu());
+            mufredatDersi.setSecmeliGrup(tanim.secmeliGrup());
+            kaydedilecekler.add(mufredatDersi);
         }
 
-        repository.saveAll(kaydedilecekler);
+        mufredatRepository.saveAll(kaydedilecekler);
     }
 }

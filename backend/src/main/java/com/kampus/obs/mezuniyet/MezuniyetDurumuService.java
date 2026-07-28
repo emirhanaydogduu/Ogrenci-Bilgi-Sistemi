@@ -60,7 +60,7 @@ public class MezuniyetDurumuService {
         Ogrenci ogrenci = ogrenciyiGetir(ogrenciNo);
 
         List<NotKaydi> notlar = notRepository
-                .findByOgrenciNoOrderByDonemAdiAscDersKoduAsc(
+                .findByOgrenciNoOrderByDonemAdiAscDers_KodAsc(
                         ogrenci.getOgrenciNo()
                 );
 

@@ -8,8 +8,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Ders kodu, adı, kredi ve AKTS bilgilerinin tek kaynağıdır.
- * Notlar, müfredat ve dersle ilişkili diğer tablolar bu katalogla eşitlenir.
+ * İlk kurulumda dersler tablosunu doldurmak için kullanılan başlangıç kataloğudur.
+ * Uygulama çalışırken ders adı, kredi ve AKTS için gerçek kaynak PostgreSQL'deki dersler tablosudur.
  */
 public final class DersKatalogu {
 

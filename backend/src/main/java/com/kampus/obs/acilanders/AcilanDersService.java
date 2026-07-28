@@ -13,6 +13,6 @@ public class AcilanDersService {
     }
 
     public List<AcilanDers> acilanDersleriGetir(String donem) {
-        return repository.findByDonemOrderByDersKoduAsc(donem);
+        return repository.findByDonemOrderByDers_KodAsc(donem);
     }
 }
